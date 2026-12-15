@@ -569,7 +569,7 @@ function lerDadosDoCache_(key) {
 }
 function getDadosIniciais(ano, forcar) {
   ano = Number(ano) || obterAnoLetivo();
-  var key = 'di2_' + ZONA_ + '_' + ano + '_' + versaoZona_();
+  var key = 'di_' + ZONA_ + '_' + ano + '_' + versaoZona_();
   if (!forcar) { var hit = lerDadosDoCache_(key); if (hit) return hit; }
   // Cache vazio: só UM visitante monta os dados; os outros esperam e já encontram pronto (evita pico de execuções)
   var lock = LockService.getScriptLock(), travou = false;
@@ -607,7 +607,6 @@ function montarDadosIniciais_(ano) {
     urlApp: (function () { try { return ScriptApp.getService().getUrl() || ''; } catch (e) { return ''; } })(),
     urlPublica: PropertiesService.getScriptProperties().getProperty(('URL_PUBLICA' + sufixoZona_())) || '',
     linkVisitante: linkVisitante_(),
-    linkAmbas: linkAmbas_(),
     dup: listaSobrepoe_(),
     pinturas: pint,
     contagem: c.contagem,
@@ -1077,22 +1076,11 @@ function verificarAcessoPublico() {
 /* ============================ COMPARTILHAR (link só de visualização) ============================ */
 // Endereço que os visitantes usam: o endereço público informado pelo Master (Google Sites ou domínio próprio),
 // ou, se não houver, o link do web app em modo visualização.
-// Endereço da página do app (GitHub Pages). Todos os links e QR Codes de compartilhamento passam a usar este endereço.
-// Deixe '' para voltar a usar o endereço /exec do Apps Script.
-var ENDERECO_APP = 'https://ferramentadegestaoeducacional.github.io/calendarioescolar/';
 function linkVisitante_() {
   var pub = PropertiesService.getScriptProperties().getProperty(('URL_PUBLICA' + sufixoZona_()));
   if (pub) return pub;
-  var zq = ZONA_ === 'rural' ? '&zona=rural' : '';
-  if (ENDERECO_APP) return ENDERECO_APP + '?page=visualizar' + zq;
   var u = ScriptApp.getService().getUrl();
-  return u ? u + '?page=visualizar' + zq : '';
-}
-// Link das duas zonas (o visitante escolhe)
-function linkAmbas_() {
-  if (ENDERECO_APP) return ENDERECO_APP + '?page=visualizar&zona=ambas';
-  var u = ScriptApp.getService().getUrl();
-  return u ? u + '?page=visualizar&zona=ambas' : '';
+  return u ? u + '?page=visualizar' + (ZONA_ === 'rural' ? '&zona=rural' : '') : '';
 }
 function salvarUrlPublica(url) {
   exigirMaster_();
@@ -1105,7 +1093,7 @@ function salvarUrlPublica(url) {
 /** Envia por e-mail o link de visualização. O link é montado aqui no servidor (o cliente não escolhe a URL). */
 function compartilharPorEmail(emails, ambas) {
   exigirMaster_();
-  var link = ambas ? linkAmbas_() : linkVisitante_();
+  var link = ambas ? (ScriptApp.getService().getUrl() ? ScriptApp.getService().getUrl() + '?page=visualizar&zona=ambas' : '') : linkVisitante_();
   if (!link) throw new Error('Publique o web app (Implantar > App da Web) antes de compartilhar.');
   var lista = String(emails || '').split(/[,;\s]+/).filter(Boolean);
   if (!lista.length || lista.length > 20) throw new Error('Informe de 1 a 20 e-mails.');

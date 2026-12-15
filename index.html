@@ -575,15 +575,7 @@
   <div style="display:flex;gap:6px;margin-top:12px">
     <a class="btn btn-ok" id="shareWa" target="_blank" rel="noopener" style="flex:1;justify-content:center">WhatsApp</a>
   </div>
-  <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-top:12px">
-    <b>📱 QR Code</b>
-    <label for="shareQrUrl">Endereço do QR Code (editável)</label>
-    <input type="text" id="shareQrUrl" placeholder="https://...">
-    <label for="shareQrDesc">Descrição (aparece abaixo do QR Code)</label>
-    <input type="text" id="shareQrDesc" maxlength="60" placeholder="Acessar Calendário Escolar">
-    <div id="shareQr"></div>
-    <button type="button" class="btn btn-ok btn-full" id="shareQrBaixar">⬇️ Baixar QR Code</button>
-  </div>
+  <div id="shareQr"></div>
   <div class="botoes"><button type="button" class="btn btn-ghost" data-fechar>Fechar</button></div>
 </div></div>
 
@@ -659,7 +651,7 @@ function carregar(ano, forcar) {
     estado.dados = d.pinturas || {};
     estado.listas = { feriado: d.feriados || [], evento: d.eventos || [], comemorativa: d.comemorativas || [], sabado: d.sabados || [] };
     estado.bim = d.bimestres || []; estado.municipio = d.municipio || '';
-    estado.urlApp = d.urlApp || ''; estado.linkVisitante = d.linkVisitante || ''; estado.linkAmbas = d.linkAmbas || (d.urlApp ? d.urlApp + '?page=visualizar&zona=ambas' : ''); estado.urlPublica = d.urlPublica || ''; estado.logos = d.logos || {};
+    estado.urlApp = d.urlApp || ''; estado.linkVisitante = d.linkVisitante || ''; estado.urlPublica = d.urlPublica || ''; estado.logos = d.logos || {};
     estado.prefs = d.prefs || estado.prefs; aplicarLogos(d.logos); rotuloPrefs();
     $('subTitulo').textContent = (ZONA === 'rural' ? 'Zona Rural' : 'Zona Urbana') + ' · ' + estado.ano + (estado.municipio ? ' · ' + estado.municipio : '');
     document.querySelectorAll('#zonas button').forEach(function (b) { b.classList.toggle('ativa', b.dataset.zona === ZONA); });
@@ -1126,10 +1118,10 @@ function zonaTxt() { return ZONA === 'rural' ? 'Zona Rural' : 'Zona Urbana'; }
 /* QR da folha impressa e do PDF = link de acesso ao calendário online.
    Os dois calendários publicados -> abre os dois (visitante escolhe); só um publicado -> abre direto esse. */
 function publicados() { var u = estado.prefs.zUrb !== false, r = estado.prefs.zRur !== false; if (!u && !r) u = r = true; return { urbana: u, rural: r }; }
-function qrAbreDuas() { var p = publicados(); return !!(p.urbana && p.rural && estado.linkAmbas); }
+function qrAbreDuas() { var p = publicados(); return !!(p.urbana && p.rural && estado.urlApp); }
 function linkQrImpressao() {
   var p = publicados(), minha = ZONA === 'rural' ? p.rural : p.urbana;
-  if (estado.linkAmbas && (qrAbreDuas() || !minha)) return estado.linkAmbas;
+  if (estado.urlApp && (qrAbreDuas() || !minha)) return estado.urlApp + '?page=visualizar&zona=ambas';
   return estado.linkVisitante;
 }
 function gerarQr(url) {
@@ -1354,47 +1346,16 @@ function publicarPdfQr() {
 var shareAmbas = false;
 function shareAtualizar() {
   var p = publicados(), minha = ZONA === 'rural' ? p.rural : p.urbana, usaAmbas = shareAmbas || !minha;
-  var link = usaAmbas ? estado.linkAmbas : estado.linkVisitante;
+  var link = usaAmbas ? (estado.urlApp ? estado.urlApp + '?page=visualizar&zona=ambas' : '') : estado.linkVisitante;
   var nome = shareAmbas ? 'Zona Urbana e Zona Rural' : (!minha ? (p.rural ? 'Zona Rural' : 'Zona Urbana') : zonaTxt());
   var cx = $('shareModoBox'); if (cx) cx.style.display = (p.urbana && p.rural) ? '' : 'none';
   $('shareTitulo').textContent = '🔗 Compartilhar – ' + nome;
   $('shareLink').value = link;
-  $('shareEmbed').value = link;
+  $('shareEmbed').value = usaAmbas ? link : (estado.urlApp ? estado.urlApp + '?page=visualizar' + (ZONA === 'rural' ? '&zona=rural' : '') : '');
   $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent('Calendário Escolar ' + nome + ' ' + estado.ano + ' (somente visualização): ' + link);
-  $('shareQrUrl').value = link || ENDERECO_QR_PADRAO;
-  desenharQrCompartilhar();
+  var q = gerarQr(link);
+  $('shareQr').innerHTML = q ? '<img src="' + q + '" alt="QR Code do link">' : '';
   $('shareModoZona').textContent = 'Só a ' + zonaTxt();
-}
-/* QR Code do Compartilhar: o endereço é editável e o QR pode ser baixado em PNG com uma descrição abaixo */
-var ENDERECO_QR_PADRAO = 'https://ferramentadegestaoeducacional.github.io/calendarioescolar/';
-function enderecoQrValido(u) { return /^https?:\/\/\S+$/i.test(u || ''); }
-function desenharQrCompartilhar() {
-  var u = ($('shareQrUrl').value || '').trim();
-  var q = enderecoQrValido(u) ? gerarQr(u) : '';
-  $('shareQr').innerHTML = q ? '<img src="' + q + '" alt="QR Code">' : '<div class="muted" style="text-align:center">Informe um endereço completo, começando com https://</div>';
-}
-function baixarQrCompartilhar() {
-  var u = ($('shareQrUrl').value || '').trim();
-  if (!enderecoQrValido(u)) { toast('Informe um endereço completo, começando com https://', 'erro'); return; }
-  if (!window.QRCode) { toast('A biblioteca do QR Code não carregou. Recarregue a página.', 'erro'); return; }
-  var desc = ($('shareQrDesc').value || '').trim() || 'Acessar Calendário Escolar';
-  var tam = 800, m = 60, faixa = 170, W = tam + 2 * m, H = tam + m + faixa, d = document.createElement('div'), qc;
-  try { new QRCode(d, { text: u, width: tam, height: tam, correctLevel: QRCode.CorrectLevel.M }); qc = d.querySelector('canvas'); } catch (e) { qc = null; }
-  if (!qc) { toast('Não foi possível gerar o QR Code.', 'erro'); return; }
-  var c = document.createElement('canvas'); c.width = W; c.height = H;
-  var x = c.getContext('2d');
-  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
-  x.imageSmoothingEnabled = false;
-  x.drawImage(qc, m, m, tam, tam);
-  var fs = 60;
-  x.fillStyle = '#0f172a'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  do { x.font = '700 ' + fs + 'px system-ui, -apple-system, "Segoe UI", Arial, sans-serif'; fs -= 2; } while (x.measureText(desc).width > W - 2 * m && fs > 22);
-  x.fillText(desc, W / 2, tam + m + faixa / 2 - 6);
-  c.toBlob(function (b) {
-    if (!b) { toast('Não foi possível gerar a imagem.', 'erro'); return; }
-    baixarBlob('qrcode-calendario-escolar.png', b);
-    toast('QR Code baixado ✓');
-  }, 'image/png');
 }
 document.addEventListener('change', function (e) { if (e.target.name === 'shareModo') { shareAmbas = e.target.value === 'ambas'; shareAtualizar(); } });
 function abrirShare() {
@@ -1402,7 +1363,6 @@ function abrirShare() {
   shareAmbas = qrAbreDuas(); document.querySelectorAll('[name=shareModo]').forEach(function (r) { r.checked = r.value === (shareAmbas ? 'ambas' : 'zona'); });
   if (!link) { toast('Publique o web app (Implantar > Nova implantação > App da Web) para gerar o link de compartilhamento.', 'erro'); return; }
   $('shareUrlPublica').value = estado.urlPublica || '';
-  $('shareQrDesc').value = 'Acessar Calendário Escolar';
   shareAtualizar();
   $('modalShare').classList.add('aberto');
 }
@@ -1581,9 +1541,6 @@ $('shareSalvarUrl').addEventListener('click', function () {
     abrirShare(); toast(v ? 'Endereço público salvo. Ele passa a ser o link de compartilhamento e do QR Code.' : 'Endereço público removido.');
   });
 });
-
-$('shareQrUrl').addEventListener('input', desenharQrCompartilhar);
-$('shareQrBaixar').addEventListener('click', baixarQrCompartilhar);
 
 /* Autenticação Master */
 function abrirLogin() { $('loginMsg').textContent = ''; $('modalLogin').classList.add('aberto'); setTimeout(function () { $('loginUsuario').focus(); }, 50); }
