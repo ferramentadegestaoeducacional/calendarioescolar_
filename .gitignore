@@ -1,0 +1,6 @@
+# clasp: contém o ID do seu projeto; use o .clasp.json.example como modelo
+.clasp.json
+.clasprc.json
+node_modules/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base target="_top">
+<title>Painel Administrativo — Calendário Escolar Digital</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --navy: #0f172a;
+    --navy-light: #1e293b;
+    --primary: #0284c7;
+    --primary-hover: #0369a1;
+    --ok: #059669;
+    --ok-hover: #047857;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .zona-switch {
+    display: inline-flex;
+    background: var(--navy-light);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+  }
+  .zona-switch button {
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .zona-switch button.ativa { background: var(--primary); color: #fff; }
+  main { max-width: 1040px; margin: 24px auto; padding: 0 16px 48px; }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.ativa { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-panel { display: none; }
+  .tab-panel.ativa { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .card h2 { margin: 0 0 14px; font-size: 16px; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+  .card-desc { font-size: 13px; color: var(--muted); margin: -8px 0 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .inline-group { display: flex; gap: 8px; align-items: center; }
+  label { font-size: 13px; font-weight: 600; color: #334155; }
+  input[type=text], input[type=number], input[type=password], select {
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 14px;
+    background: #fff;
+    width: 100%;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(2,132,199,.12); }
+  input:disabled, select:disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+  .color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  input[type=color] { width: 44px; height: 38px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 2px; cursor: pointer; background: #fff; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatch { width: 24px; height: 24px; border-radius: 6px; border: 1px solid rgba(0,0,0,.2); cursor: pointer; }
+  .cell-preview-box {
+    display: flex; align-items: center; gap: 16px;
+    background: #f8fafc; padding: 12px 16px; border-radius: 10px; border: 1px dashed #cbd5e1; margin-top: 12px;
+  }
+  .cal-cell-demo {
+    width: 54px; height: 54px; border: 1px solid #cbd5e1; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 5px; font-weight: 700; font-size: 14px; background: #fff; flex: none;
+  }
+  .emoji-grid {
+    display: flex; gap: 6px; flex-wrap: wrap;
+    background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+  }
+  .emoji-item {
+    width: 36px; height: 36px; border-radius: 8px; border: 1px solid transparent;
+    cursor: pointer; font-size: 19px; background: #fff; display: flex; align-items: center; justify-content: center;
+  }
+  .emoji-item.selected { border-color: var(--primary); background: #bae6fd; }
+  .btn {
+    padding: 9px 14px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+  }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .btn-primary { background: var(--primary); }
+  .btn-ok { background: var(--ok); }
+  .btn-danger { background: var(--danger); }
+  .btn-ghost { background: #e2e8f0; color: #1e293b; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .actions-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; }
+  th { background: #f8fafc; color: #475569; font-weight: 700; text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  td { border-bottom: 1px solid var(--border); padding: 9px 12px; vertical-align: middle; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge-letivo { background: #dcfce7; color: #166534; }
+  .badge-nao_letivo { background: #fee2e2; color: #991b1b; }
+  .badge-neutro { background: #f1f5f9; color: #475569; }
+  .logo-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; display: flex; flex-direction: column; gap: 8px; }
+  .logo-preview { height: 76px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 6px; }
+  .logo-preview img { max-height: 64px; max-width: 100%; object-fit: contain; }
+  .overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .65); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .overlay.aberto { display: flex; }
+  .modal-box { background: #fff; padding: 24px; border-radius: 12px; width: 380px; max-width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,.2); }
+  #toasts { position: fixed; top: 16px; right: 16px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--navy); color: #fff; padding: 11px 16px; border-radius: 8px; font-size: 13px; max-width: 360px; }
+  .toast.erro { background: var(--danger); }
+  .toast.ok { background: var(--ok); }
+  @media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="toasts"></div>
+
+<div id="gate" class="overlay aberto">
+  <div class="modal-box">
+    <h3 style="margin-top:0">🔐 Acesso Administrativo</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 14px">Informe suas credenciais de usuário Master.</p>
+    <div class="form-group">
+      <label for="gateUsuario">Usuário</label>
+      <input type="text" id="gateUsuario" placeholder="Deixe em branco se houver só um" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label for="gateSenha">Senha</label>
+      <input type="password" id="gateSenha" placeholder="Digite sua senha" autocomplete="current-password">
+    </div>
+    <div id="gateMsg" style="color:var(--danger);font-size:13px;min-height:18px;margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" class="btn btn-ghost" id="gateVoltar">Voltar</button>
+      <button type="button" class="btn btn-primary" id="gateBtn">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalConfirm" class="overlay">
+  <div class="modal-box">
+    <h3 id="confTitulo" style="margin-top:0">Confirmar ação</h3>
+    <p id="confTexto" style="font-size:14px;color:#475569;margin:0 0 18px"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" class="btn btn-ghost" id="confCancelar">Cancelar</button>
+      <button type="button" class="btn btn-danger" id="confOk">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">📅 Painel Administrativo — Calendário Escolar</div>
+  <div class="header-actions">
+    <div class="zona-switch">
+      <button type="button" class="ativa" data-zona="urbana">🏙️ Zona Urbana</button>
+      <button type="button" data-zona="rural">🌾 Zona Rural</button>
+    </div>
+    <button type="button" class="btn btn-ghost" id="btnClose">← Voltar ao Calendário</button>
+  </div>
+</header>
+
+<main>
+  <nav class="tabs">
+    <button type="button" class="tab-btn ativa" data-tab="legendas">🎨 Legendas e Regras LDB</button>
+    <button type="button" class="tab-btn" data-tab="institucional">🏛️ Dados Institucionais &amp; Logos</button>
+  </nav>
+
+  <section id="tab-legendas" class="tab-panel ativa">
+    <div class="card">
+      <h2>➕ Criar Nova Legenda</h2>
+      <p class="card-desc">Adicione marcações personalizadas (ex.: Formatura, Conselho Participativo, OBM).</p>
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="novoTipo">Nome da marcação</label>
+          <input type="text" id="novoTipo" placeholder="Ex: Formatura Escolar">
+        </div>
+        <div class="form-group">
+          <label for="novaRegra">Regra de contagem (LDB)</label>
+          <select id="novaRegra">
+            <option value="">— Selecione o efeito na contagem —</option>
+            <option value="letivo">✅ Conta como dia letivo (+1 dia / +4h)</option>
+            <option value="nao_letivo">⛔ Não letivo (bloqueia contagem do dia)</option>
+            <option value="neutro">➖ Neutro (sobrepõe sem alterar contagem)</option>
+          </select>
+        </div>
+        <div class="form-group" style="justify-content:flex-end">
+          <button type="button" class="btn btn-primary" id="btnAddTipo">Criar Legenda</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>✏️ Editar Aparência e Regra</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="tipoSelect">Selecione a legenda</label>
+          <select id="tipoSelect"></select>
+        </div>
+        <div class="form-group">
+          <label for="contaSel">Regra de contagem</label>
+          <select id="contaSel">
+            <option value="letivo">✅ Conta como dia letivo</option>
+            <option value="nao_letivo">⛔ Não letivo (bloqueia)</option>
+            <option value="neutro">➖ Não altera contagem</option>
+          </select>
+          <small id="contaNota" style="color:var(--muted);font-size:12px"></small>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="tagInput">Rótulo exibido no calendário</label>
+          <input type="text" id="tagInput" placeholder="Ex: Dia Letivo">
+        </div>
+        <div class="form-group">
+          <label for="descInput">Descrição padrão</label>
+          <input type="text" id="descInput" placeholder="Descrição exibida na legenda">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Cor da célula (sugestões pastéis suaves)</label>
+          <div class="color-row">
+            <input type="color" id="colorPicker" value="#dcfce7">
+            <label style="font-weight:normal;display:flex;align-items:center;gap:4px;cursor:pointer">
+              <input type="checkbox" id="semCor"> Sem cor (apenas ícone)
+            </label>
+          </div>
+          <div class="swatches" id="pastelSwatches" style="margin-top:6px"></div>
+        </div>
+        <div class="form-group">
+          <label for="emojiInput">Ícone / Emoji</label>
+          <input type="text" id="emojiInput" maxlength="8" style="max-width:120px;font-size:18px">
+          <div class="emoji-grid" id="emojiGrid" style="margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div class="cell-preview-box">
+        <div class="cal-cell-demo" id="cellDemo">
+          <span>15</span>
+          <span id="demoEmoji">📘</span>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:14px" id="demoTitulo">Dia Letivo</div>
+          <div style="font-size:12px;color:var(--muted)" id="demoRegra">✅ Conta como dia letivo</div>
+        </div>
+      </div>
+
+      <div class="actions-bar">
+        <button type="button" class="btn btn-ok" id="btnSave">💾 Salvar Alterações</button>
+        <button type="button" class="btn btn-danger" id="btnReset">Restaurar Padrão</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Todas as Legendas Configuradas</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Legenda</th>
+              <th>Regra de Contagem</th>
+              <th>Cor</th>
+              <th>Descrição</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-institucional" class="tab-panel">
+    <div class="card">
+      <h2>🏛️ Identificação da Secretaria (<span id="lblZonaInst">Zona Urbana</span>)</h2>
+      <p class="card-desc">Estes dados são salvos de forma independente para Zona Urbana e Zona Rural.</p>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="instAno">Ano Letivo</label>
+          <div class="inline-group">
+            <input type="number" id="instAno" min="2000" max="2100" placeholder="2026">
+            <button type="button" class="btn btn-ok" id="btnSalvarAno">Salvar</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="instMunicipio">Município / Secretaria</label>
+          <div class="inline-group">
+            <input type="text" id="instMunicipio" placeholder="Ex: Terra Santa - PA">
+            <button type="button" class="btn btn-ok" id="btnSalvarMun">Salvar</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="instUrlPublica">Endereço Público (Google Sites ou Portal da Prefeitura — opcional)</label>
+        <div class="inline-group">
+          <input type="text" id="instUrlPublica" placeholder="https://sites.google.com/view/...">
+          <button type="button" class="btn btn-primary" id="btnSalvarUrl">Salvar Link</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🖼️ Brasões e Logos Oficiais (Impressão e PDF)</h2>
+      <p class="card-desc">Envie imagens PNG ou JPG (até 5 MB) ou cole o link direto.</p>
+      <div class="grid-3" id="logosContainer"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+var GAS = !!(window.google && google.script && google.script.run);
+var $ = function (id) { return document.getElementById(id); };
+
+var EMOJIS = ['📘','🎉','📅','⭐','🏖️','🧑‍🏫','📝','🔁','⛔','🎓','📊','⚠️','📌','❤️','🏆','⚽','🎲','🖍️','🧾','📎','🔔','💡','💻','🚀','🕒','🏝️','📄','🏀','🔄','🟢','🔴','🎒','🏫'];
+var PASTEIS = ['#dcfce7','#bbf7d0','#fee2e2','#fecaca','#fef3c7','#fde68a','#e0f2fe','#bae6fd','#f3e8ff','#e2e8f0','#cffafe','#fce7f3'];
+var REGRA_TXT = {
+  letivo: ['✅ Conta como dia letivo', 'badge-letivo'],
+  nao_letivo: ['⛔ Não letivo', 'badge-nao_letivo'],
+  neutro: ['➖ Neutro', 'badge-neutro']
+};
+
+var DEMO_CFG = {
+  'dia_Letivo': { cor: '#dcfce7', emoji: '📘', descricao: 'Dia regular de aula', tag: 'Dia Letivo', conta: 'letivo', sobrepoe: false },
+  'feriado': { cor: '#fee2e2', emoji: '🎉', descricao: 'Feriado nacional, estadual ou municipal', tag: 'Feriado', conta: 'nao_letivo', sobrepoe: false },
+  'recesso': { cor: '#fef3c7', emoji: '🏖️', descricao: 'Recesso escolar', tag: 'Recesso', conta: 'nao_letivo', sobrepoe: false },
+  'avaliação_Bimestral': { cor: '#bbf7d0', emoji: '🖍️', descricao: 'Semana de provas bimestrais', tag: 'Avaliação Bimestral', conta: 'letivo', sobrepoe: false },
+  'conselho_de_classe': { cor: '#f3e8ff', emoji: '🧑‍🏫', descricao: 'Reunião pedagógica de avaliação', tag: 'Conselho de Classe', conta: 'nao_letivo', sobrepoe: false },
+  'evento': { cor: '', emoji: '⭐', descricao: 'Evento comemorativo ou cultural', tag: 'Evento Escolar', conta: 'neutro', sobrepoe: true }
+};
+
+var cfg = {}, padrao = [], tipoSel = '', zonaAtual = 'urbana', corMem = {};
+var token = '';
+try { token = sessionStorage.getItem('cal_master_token') || ''; } catch (e) {}
+var ESCRITA = ['salvarConfigCoresIcons', 'resetarConfigCoresIcons', 'salvarAnoLetivo', 'salvarMunicipio', 'salvarLogo', 'importarLogo', 'salvarUrlPublica'];
+
+function toast(msg, tipo) {
+  var el = document.createElement('div');
+  el.className = 'toast ' + (tipo || '');
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(function () { el.remove(); }, 4000);
+}
+
+function confirmar(titulo, texto, onConfirm) {
+  $('confTitulo').textContent = titulo;
+  $('confTexto').textContent = texto;
+  $('modalConfirm').classList.add('aberto');
+  $('confOk').onclick = function () { $('modalConfirm').classList.remove('aberto'); onConfirm(); };
+  $('confCancelar').onclick = function () { $('modalConfirm').classList.remove('aberto'); };
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function tituloCase(t) {
+  var peq = ['de', 'do', 'da', 'dos', 'das', 'e'];
+  return String(t).trim().split(/\s+/).map(function (w, i) {
+    var lw = w.toLowerCase();
+    return (i > 0 && peq.indexOf(lw) > -1) ? lw : w.charAt(0).toUpperCase() + w.slice(1);
+  }).join(' ');
+}
+
+function normK(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '_');
+}
+
+function rotulo(k) {
+  if (!k) return '';
+  if (cfg[k] && cfg[k].tag) return tituloCase(cfg[k].tag);
+  return k === 'ferias' ? 'Férias' : tituloCase(k.replace(/_/g, ' '));
+}
+
+function urlLogo(u) {
+  u = String(u || '').trim();
+  var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/(?:drive|docs)\.google\.com\/[^?]*\?(?:[^#]*&)?id=([\w-]+)/);
+  return m ? 'https://lh3.googleusercontent.com/d/' + m[1] : u;
+}
+
+function rpc(nome, args, ok, falha) {
+  if (!GAS) {
+    toast('Simulação offline: alteração aplicada visualmente.', 'ok');
+    if (ok) ok(cfg);
+    return;
+  }
+  if (ESCRITA.indexOf(nome) > -1) {
+    args = [nome, args || [], token, zonaAtual];
+    nome = 'executar';
+  }
+  var r = google.script.run
+    .withSuccessHandler(ok || function () {})
+    .withFailureHandler(function (e) {
+      var msg = (e && e.message) || String(e);
+      if (/Sessão do Master expirada/.test(msg)) {
+        try { sessionStorage.removeItem('cal_master_token'); } catch (err) {}
+        token = '';
+        $('gate').classList.add('aberto');
+      }
+      if (falha) falha(e);
+      else toast('Erro: ' + msg, 'erro');
+    });
+  r[nome].apply(r, args || []);
+}
+
+document.querySelectorAll('.tab-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('ativa'); });
+    document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('ativa'); });
+    btn.classList.add('ativa');
+    $('tab-' + btn.dataset.tab).classList.add('ativa');
+  });
+});
+
+document.querySelectorAll('.zona-switch button').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    zonaAtual = btn.dataset.zona;
+    document.querySelectorAll('.zona-switch button').forEach(function (b) { b.classList.remove('ativa'); });
+    btn.classList.add('ativa');
+    $('lblZonaInst').textContent = zonaAtual === 'rural' ? 'Zona Rural' : 'Zona Urbana';
+    carregarDadosInstitucionais();
+  });
+});
+
+function montar() {
+  var sel = $('tipoSelect'), keys = Object.keys(cfg);
+  if (!cfg[tipoSel]) tipoSel = keys[0] || '';
+  sel.innerHTML = keys.map(function (k) {
+    return '<option value="' + esc(k) + '">' + esc(rotulo(k)) + '</option>';
+  }).join('');
+  sel.value = tipoSel;
+  carregarForm();
+  renderTabela();
+}
+
+function carregarForm() {
+  var v = cfg[tipoSel] || { cor: '', emoji: '', descricao: '', tag: '' };
+  if (v.cor) corMem[tipoSel] = v.cor;
+  $('semCor').checked = !v.cor;
+  $('colorPicker').value = v.cor || v.corGuardada || corMem[tipoSel] || '#dcfce7';   // "Sem cor" não apaga a cor: ao desmarcar, ela volta
+  $('emojiInput').value = v.emoji || '';
+  $('descInput').value = v.descricao || '';
+  $('tagInput').value = v.tag || '';
+  var fixo = padrao.indexOf(tipoSel) > -1;
+  $('contaSel').value = v.conta || 'neutro';
+  $('contaSel').disabled = fixo;
+  $('contaNota').textContent = fixo ? 'Regra padrão do sistema.' : 'Editável para tipos personalizados.';
+  atualizarPreview();
+  marcarEmoji();
+}
+
+function atualizarPreview() {
+  var semCor = $('semCor').checked;
+  var cor = semCor ? '#ffffff' : $('colorPicker').value;
+  var em = $('emojiInput').value || '📌';
+  var nome = $('tagInput').value.trim() || rotulo(tipoSel);
+  var regra = $('contaSel').value;
+  var rInfo = REGRA_TXT[regra] || REGRA_TXT.neutro;
+
+  $('cellDemo').style.background = cor;
+  $('demoEmoji').textContent = em;
+  $('demoTitulo').textContent = nome;
+  $('demoRegra').textContent = rInfo[0];
+}
+
+function aplicarForm() {
+  if (!tipoSel) return;
+  var antes = cfg[tipoSel] || {}, fixo = padrao.indexOf(tipoSel) > -1;
+  var conta = fixo ? (antes.conta || 'neutro') : $('contaSel').value;
+  if (!$('semCor').checked) corMem[tipoSel] = $('colorPicker').value;
+  cfg[tipoSel] = {
+    cor: $('semCor').checked ? '' : $('colorPicker').value,
+    corGuardada: $('colorPicker').value,
+    emoji: $('emojiInput').value.trim() || '📌',
+    descricao: $('descInput').value.trim(),
+    tag: $('tagInput').value.trim(),
+    conta: conta,
+    sobrepoe: fixo ? !!antes.sobrepoe : (conta === 'neutro' || $('semCor').checked)
+  };
+  renderTabela();
+}
+
+function renderTabela() {
+  $('tableBody').innerHTML = Object.keys(cfg).map(function (k) {
+    var v = cfg[k], custom = padrao.indexOf(k) < 0;
+    var rInfo = REGRA_TXT[v.conta] || REGRA_TXT.neutro;
+    var corBox = v.cor
+      ? '<span style="display:inline-block;width:28px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.2);background:' + esc(v.cor) + '"></span>'
+      : '<span style="color:var(--muted);font-size:12px">Sem cor</span>';
+
+    return '<tr>' +
+      '<td><strong>' + esc(v.emoji) + ' ' + esc(rotulo(k)) + '</strong></td>' +
+      '<td><span class="badge ' + rInfo[1] + '">' + rInfo[0] + '</span></td>' +
+      '<td>' + corBox + '</td>' +
+      '<td>' + esc(v.descricao || '—') + '</td>' +
+      '<td>' +
+        '<button type="button" class="btn btn-ghost btn-sm" data-edit="' + esc(k) + '">Editar</button> ' +
+        (custom ? '<button type="button" class="btn btn-danger btn-sm" data-del="' + esc(k) + '">Excluir</button>' : '') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+$('pastelSwatches').innerHTML = PASTEIS.map(function (c) {
+  return '<span class="swatch" data-cor="' + c + '" style="background:' + c + '" title="' + c + '"></span>';
+}).join('');
+$('pastelSwatches').addEventListener('click', function (e) {
+  var s = e.target.closest('[data-cor]');
+  if (!s) return;
+  $('semCor').checked = false;
+  $('colorPicker').value = s.dataset.cor;
+  atualizarPreview();
+  aplicarForm();
+});
+
+$('emojiGrid').innerHTML = EMOJIS.map(function (e) {
+  return '<button type="button" class="emoji-item">' + e + '</button>';
+}).join('');
+function marcarEmoji() {
+  document.querySelectorAll('.emoji-item').forEach(function (b) {
+    b.classList.toggle('selected', b.textContent === $('emojiInput').value);
+  });
+}
+$('emojiGrid').addEventListener('click', function (e) {
+  var b = e.target.closest('.emoji-item');
+  if (!b) return;
+  $('emojiInput').value = b.textContent;
+  atualizarPreview();
+  marcarEmoji();
+  aplicarForm();
+});
+
+$('tipoSelect').addEventListener('change', function () { tipoSel = this.value; carregarForm(); });
+['colorPicker', 'semCor', 'emojiInput', 'descInput', 'tagInput', 'contaSel'].forEach(function (id) {
+  $(id).addEventListener('input', function () { atualizarPreview(); marcarEmoji(); aplicarForm(); });
+});
+
+$('btnAddTipo').addEventListener('click', function () {
+  var nome = $('novoTipo').value.trim();
+  if (!/^[A-Za-zÀ-ÿ0-9_ ]{2,40}$/.test(nome)) {
+    toast('Use de 2 a 40 letras, números ou espaços.', 'erro');
+    return;
+  }
+  var regra = $('novaRegra').value;
+  if (!regra) {
+    toast('Selecione a regra de contagem na LDB.', 'erro');
+    return;
+  }
+  var key = nome.replace(/\s+/g, '_');
+  if (Object.keys(cfg).some(function (k) { return normK(k) === normK(key); })) {
+    toast('Já existe uma legenda com esse nome.', 'erro');
+    return;
+  }
+  cfg[key] = { cor: '#dcfce7', emoji: '📌', descricao: '', tag: nome, conta: regra, sobrepoe: regra === 'neutro' };
+  tipoSel = key;
+  $('novoTipo').value = '';
+  $('novaRegra').value = '';
+  montar();
+  toast('Legenda "' + nome + '" adicionada. Clique em Salvar Alterações para gravar.', 'ok');
+});
+
+$('tableBody').addEventListener('click', function (e) {
+  var ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if (ed) {
+    tipoSel = ed.dataset.edit;
+    $('tipoSelect').value = tipoSel;
+    carregarForm();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (del) {
+    var k = del.dataset.del;
+    confirmar('Excluir legenda', 'Deseja realmente excluir "' + rotulo(k) + '"?', function () {
+      delete cfg[k];
+      montar();
+      salvar(true);
+    });
+  }
+});
+
+function salvar(silencioso) {
+  $('btnSave').disabled = true;
+  rpc('salvarConfigCoresIcons', [cfg], function (r) {
+    $('btnSave').disabled = false;
+    if (r) cfg = r;
+    montar();
+    if (!silencioso) toast('Configurações de legendas salvas com sucesso!', 'ok');
+  }, function () { $('btnSave').disabled = false; });
+}
+
+$('btnSave').addEventListener('click', function () { aplicarForm(); salvar(false); });
+$('btnReset').addEventListener('click', function () {
+  confirmar('Restaurar padrão', 'Todas as cores e ícones personalizados voltarão ao padrão original. Continuar?', function () {
+    rpc('resetarConfigCoresIcons', [], function (r) {
+      cfg = GAS ? r : JSON.parse(JSON.stringify(DEMO_CFG));
+      montar();
+      toast('Padrão restaurado com sucesso!', 'ok');
+    });
+  });
+});
+
+var LOGOS_DEF = [
+  ['esquerdo', 'Logo Esquerdo (Prefeitura)'],
+  ['centro', 'Logo Central (Brasão)'],
+  ['direito', 'Logo Direito (Secretaria)']
+];
+$('logosContainer').innerHTML = LOGOS_DEF.map(function (l) {
+  return '<div class="logo-card">' +
+    '<strong>' + l[1] + '</strong>' +
+    '<div class="logo-preview"><img id="prev-' + l[0] + '" alt="Prévia"></div>' +
+    '<input type="text" id="logo-' + l[0] + '" placeholder="Cole a URL do logo">' +
+    '<div class="inline-group">' +
+      '<button type="button" class="btn btn-primary btn-sm" style="flex:1" data-imp="' + l[0] + '">📁 Enviar Arquivo</button>' +
+      '<button type="button" class="btn btn-ok btn-sm" data-slogo="' + l[0] + '">Salvar Link</button>' +
+    '</div>' +
+    '<input type="file" id="file-' + l[0] + '" accept="image/png,image/jpeg,image/webp" hidden>' +
+  '</div>';
+}).join('');
+
+function carregarDadosInstitucionais() {
+  if (!GAS) {
+    $('instAno').value = 2026;
+    $('instMunicipio').value = 'Terra Santa - PA';
+    return;
+  }
+  google.script.run.withSuccessHandler(function (d) {
+    $('instAno').value = d.ano || '';
+    $('instMunicipio').value = d.municipio || '';
+    $('instUrlPublica').value = d.urlPublica || '';
+    LOGOS_DEF.forEach(function (l) {
+      var u = (d.logos && d.logos[l[0]]) || '';
+      $('logo-' + l[0]).value = u;
+      $('prev-' + l[0]).src = urlLogo(u);
+    });
+  }).ler('getDadosIniciais', [null, true], zonaAtual);
+}
+
+$('btnSalvarAno').addEventListener('click', function () {
+  var ano = Number($('instAno').value);
+  if (!(ano >= 2000 && ano <= 2100)) { toast('Informe um ano válido.', 'erro'); return; }
+  rpc('salvarAnoLetivo', [ano], function () { toast('Ano letivo ' + ano + ' salvo!', 'ok'); });
+});
+
+$('btnSalvarMun').addEventListener('click', function () {
+  var m = $('instMunicipio').value.trim();
+  if (!m) { toast('Informe o nome do município.', 'erro'); return; }
+  rpc('salvarMunicipio', [m], function () { toast('Município salvo!', 'ok'); });
+});
+
+$('btnSalvarUrl').addEventListener('click', function () {
+  var u = $('instUrlPublica').value.trim();
+  rpc('salvarUrlPublica', [u], function () { toast(u ? 'Endereço público salvo!' : 'Endereço público removido.', 'ok'); });
+});
+
+$('logosContainer').addEventListener('click', function (e) {
+  var imp = e.target.closest('[data-imp]'), sl = e.target.closest('[data-slogo]');
+  if (imp) $('file-' + imp.dataset.imp).click();
+  if (sl) {
+    var lado = sl.dataset.slogo, url = $('logo-' + lado).value.trim();
+    rpc('salvarLogo', [lado, url], function () {
+      $('prev-' + lado).src = urlLogo(url);
+      toast('Link do logo salvo!', 'ok');
+    });
+  }
+});
+
+$('logosContainer').addEventListener('change', function (e) {
+  var inp = e.target.closest('input[type=file]');
+  if (!inp || !inp.files[0]) return;
+  var lado = inp.id.replace('file-', ''), file = inp.files[0];
+  var btn = document.querySelector('[data-imp="' + lado + '"]');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+
+  var fr = new FileReader();
+  fr.onload = function () {
+    var b64 = fr.result.split(',')[1];
+    rpc('importarLogo', [lado, file.name, file.type, b64], function (r) {
+      btn.disabled = false; btn.textContent = '📁 Enviar Arquivo'; inp.value = '';
+      var urlFinal = (r && r.url) ? r.url : fr.result;
+      $('logo-' + lado).value = urlFinal;
+      $('prev-' + lado).src = urlLogo(urlFinal);
+      toast('Logo enviado e vinculado!', 'ok');
+    }, function () {
+      btn.disabled = false; btn.textContent = '📁 Enviar Arquivo'; inp.value = '';
+    });
+  };
+  fr.readAsDataURL(file);
+});
+
+$('btnClose').addEventListener('click', function () {
+  if (!GAS) {
+    toast('No Apps Script, este botão fecha o painel e retorna ao calendário.');
+    return;
+  }
+  window.close();
+  setTimeout(function () {
+    google.script.run.withSuccessHandler(function (u) {
+      if (u) window.open(u, '_top');
+      else if (google.script.host) google.script.host.close();
+    }).getUrlApp();
+  }, 250);
+});
+
+function iniciarPainel() {
+  $('gate').classList.remove('aberto');
+  if (!GAS) {
+    cfg = JSON.parse(JSON.stringify(DEMO_CFG));
+    padrao = ['dia_Letivo', 'feriado', 'recesso', 'avaliação_Bimestral', 'conselho_de_classe'];
+    montar();
+    carregarDadosInstitucionais();
+    return;
+  }
+  rpc('getConfigAdmin', [], function (c) {
+    cfg = c.config || {};
+    padrao = c.padrao || [];
+    montar();
+  });
+  carregarDadosInstitucionais();
+}
+
+function entrar() {
+  if (!GAS) {
+    iniciarPainel();
+    return;
+  }
+  var senha = $('gateSenha').value;
+  if (!senha) return;
+  $('gateBtn').disabled = true;
+  google.script.run.withSuccessHandler(function (r) {
+    token = r.token;
+    try { sessionStorage.setItem('cal_master_token', token); } catch (err) {}
+    iniciarPainel();
+  }).withFailureHandler(function (e) {
+    $('gateBtn').disabled = false;
+    $('gateMsg').textContent = (e && e.message) || 'Usuário ou senha incorretos.';
+  }).loginMaster($('gateUsuario').value.trim(), senha);
+}
+
+$('gateBtn').addEventListener('click', entrar);
+$('gateUsuario').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('gateSenha').focus(); });
+$('gateSenha').addEventListener('keydown', function (e) { if (e.key === 'Enter') entrar(); });
+$('gateVoltar').addEventListener('click', function () { $('btnClose').click(); });
+
+if (!GAS || token) {
+  iniciarPainel();
+}
+</script>
+</body>
+</html>

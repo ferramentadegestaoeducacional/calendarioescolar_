@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base target="_top">
+<title>Calendário Escolar Digital</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --navy: #0f172a;
+    --navy-light: #1e293b;
+    --primary: #0284c7;
+    --primary-hover: #0369a1;
+    --ok: #059669;
+    --ok-bg: #dcfce7;
+    --warn: #d97706;
+    --warn-bg: #fef3c7;
+    --danger: #dc2626;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0; background: var(--bg); color: var(--text);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .muted { font-size: 12px; color: var(--muted); margin: 6px 0; }
+
+  /* Barra Superior Institucional */
+  #topbar {
+    position: sticky; top: 0; z-index: 60;
+    background: var(--navy); color: #fff;
+    padding: 10px 20px; display: flex; align-items: center;
+    justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { margin: 0; font-size: 18px; font-weight: 700; cursor: pointer; user-select: none; }
+  .brand .sub { font-size: 12px; color: #94a3b8; }
+  .logo { display: none; height: 36px; max-width: 130px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px; }
+  .logo.on { display: block; }
+  .legMes { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .legItem { display: inline-flex; align-items: center; gap: 4px; }
+  .zona-switch { display: inline-flex; background: var(--navy-light); padding: 3px; border-radius: 8px; border: 1px solid #334155; }
+  .zona-switch button { background: transparent; border: none; color: #cbd5e1; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  body.sem-zonas .zona-switch { display: none !important; }
+  .zona-switch button.ativa { background: var(--primary); color: #fff; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    padding: 7px 12px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; color: #fff; background: var(--primary);
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .btn:hover { background: var(--primary-hover); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; }
+  .btn-ok { background: var(--ok); }
+  .btn-warn { background: var(--warn); }
+  .btn-danger { background: var(--danger); }
+  .btn-dark { background: var(--navy-light); border: 1px solid #334155; }
+  .btn-ghost { background: #e2e8f0; color: #1e293b; }
+  .btn-ghost:hover { background: #cbd5e1; }
+  .btn-full { width: 100%; justify-content: center; margin-top: 6px; }
+
+  /* Menu Dropdown Master */
+  .mn { position: relative; }
+  .mnDrop {
+    display: none; position: absolute; top: 100%; right: 0; margin-top: 6px;
+    min-width: 240px; background: #fff; border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,.2); border: 1px solid var(--border);
+    padding: 6px; z-index: 80;
+  }
+  .mn.aberto .mnDrop { display: block; }
+  .mnDrop button {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    background: transparent; border: 0; padding: 9px 12px; border-radius: 6px;
+    cursor: pointer; font-size: 13px; color: var(--text); font-weight: 500;
+  }
+  .mnDrop button:hover { background: #f1f5f9; }
+
+  /* Sidebar Direita (Paleta Master) */
+  #sidebarTipo {
+    position: fixed; top: 60px; right: 0; height: calc(100vh - 60px); width: 270px;
+    background: #fff; border-left: 1px solid var(--border); padding: 14px;
+    overflow-y: auto; z-index: 50;
+  }
+  #sidebarTipo h2 { font-size: 14px; color: var(--navy); margin: 12px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  #sidebarTipo h2:first-child { margin-top: 0; }
+  .tipoGrupo { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .tipoGrupo button {
+    width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: #f8fafc; cursor: pointer; font-size: 13px; text-align: left;
+    display: flex; align-items: center; gap: 8px; font-weight: 500;
+  }
+  .tipoGrupo button { display: flex; align-items: center; gap: 7px; text-align: left; }
+  .tpCor { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(15,23,42,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+  .tpCor.sem { background: repeating-linear-gradient(45deg, #fff 0 4px, #e2e8f0 4px 8px); border-style: dashed; }
+  .tpEm { flex: none; width: 20px; text-align: center; font-size: 15px; }
+  .tpNome { flex: 1; }
+  .tipoGrupo button:hover { background: #e0f2fe; border-color: #7dd3fc; }
+  .tipoGrupo button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .tipoGrupo button.r-letivo { border-left: 4px solid #16a34a; }
+  .tipoGrupo button.r-nao_letivo { border-left: 4px solid #dc2626; }
+  .tipoGrupo button.r-neutro { border-left: 4px solid #94a3b8; }
+  #sidebarTipo button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  /* Área Principal */
+  #main { margin-right: 270px; padding: 18px 24px 60px; max-width: 1480px; }
+  body.ro #sidebarTipo, body.ro .ed, body.ro #esteMes { display: none !important; }
+  body.ro .zona-switch { display: none !important; }
+  body.ro.duas-zonas .zona-switch { display: inline-flex !important; }   /* link "as duas zonas": o visitante escolhe */
+  body:not(.ro) .so-ro { display: none !important; }
+  body.ro #main { margin: 0 auto; }
+
+  /* Barra de Meta Legal LDB */
+  .ldb-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 18px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .ldb-info { flex: 1; min-width: 240px; }
+  .ldb-header { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 6px; flex-wrap: wrap; }
+  .ldb-bar { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .ldb-fill { height: 100%; background: var(--ok); transition: width .3s ease; }
+  .ldb-fill.abaixo { background: var(--warn); }
+  .ldb-stats { display: flex; gap: 12px; }
+  .stat-pill { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; text-align: center; }
+  .stat-pill .lbl { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .stat-pill .val { font-size: 20px; font-weight: 800; color: var(--navy); }
+
+  /* Card Este Mês */
+  .cardMes {
+    background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--primary);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;
+  }
+  .emTitulo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 6px; }
+  .emBadge { background: #fee2e2; color: #991b1b; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+  .cardMes ul { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .cardMes li { padding: 4px 0; border-bottom: 1px solid #f1f5f9; }
+
+  /* Grade de 12 Meses */
+  #calendario { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .mes-box {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; position: relative; box-shadow: 0 1px 2px rgba(0,0,0,.03);
+  }
+  .mes-box h3 {
+    margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center;
+    font-size: 15px; color: var(--navy); cursor: pointer; padding-right: 26px;
+  }
+  .mes-box .tot { color: var(--ok); font-size: 12px; font-weight: 600; background: var(--ok-bg); padding: 2px 8px; border-radius: 999px; }
+  .sino { position: absolute; top: 11px; right: 12px; font-size: 16px; cursor: pointer; }
+  .weekHeader, .dias { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .weekHeader div { font-weight: 700; font-size: 11px; color: var(--muted); padding: 6px 2px; border-bottom: 1px solid var(--border); }
+  .dia, .adjacent {
+    border: 1px solid #f1f5f9; min-height: 40px; padding: 4px 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    position: relative; font-size: 13px; font-weight: 600;
+  }
+  .dia { cursor: pointer; user-select: none; touch-action: none; }
+  .adjacent { border-color: transparent; }
+  .weekend { background: #f8fafc; color: #64748b; }
+  .dia:hover { filter: brightness(95%); }
+  .dia .icons { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 1px; max-width: 100%; font-size: 11px; line-height: 1; }
+  .dia .icons i { font-style: normal; }
+  .dia .icons.n3, .dia .icons.n4 { font-size: 9px; }
+  .dia .icons.n5, .dia .icons.n6 { font-size: 7.5px; }
+  .diaG .ic { display: flex; flex-wrap: wrap; gap: 0 2px; line-height: 1.1; }
+  .diaG .ic i { font-style: normal; }
+  .diaG .ic.peq { font-size: 10px; }
+  .dia.hoje { outline: 2px solid var(--danger); outline-offset: -2px; border-radius: 4px; }
+  .dia.iniIntervalo { outline: 2px dashed var(--primary); outline-offset: -2px; }
+  .dia.sel { outline: 2px solid var(--primary); outline-offset: -2px; box-shadow: inset 0 0 0 40px rgba(2,132,199,.18); }
+
+  /* Legenda e Resumos Inferiores */
+  #legendFull { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .legendItem {
+    display: flex; gap: 6px; align-items: center; background: #fff;
+    padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; font-weight: 500;
+  }
+  .sq { display: inline-block; vertical-align: -2px; width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(0,0,0,.2); }
+  h3.sec { margin: 24px 0 10px; font-size: 16px; color: var(--navy); }
+  #cardBimestres { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .bimCard { background: #fff; padding: 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; }
+  .bimCard h4 { margin: 0 0 6px; color: var(--primary); font-size: 14px; }
+  .semTab { border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .semTab th, .semTab td { border: 1px solid var(--border); padding: 8px 18px; text-align: center; }
+  .semTab th { background: var(--navy); color: #fff; font-size: 12px; }
+  .semTab td { font-size: 18px; font-weight: 700; }
+  .sideCard { background: #fff; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; max-height: 420px; overflow-y: auto; }
+  .sideCard ul { list-style: none; margin: 0; padding: 0; }
+  .sideCard li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+
+  /* Modais & Toasts */
+  .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.6); justify-content: center; align-items: center; z-index: 1000; padding: 16px; }
+  .modal.aberto { display: flex; }
+  #modalLogin {
+    background:
+      radial-gradient(circle at 15% 20%, rgba(56,189,248,.35), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(99,102,241,.40), transparent 50%),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='84' height='84'><rect x='6' y='6' width='72' height='72' rx='12' fill='none' stroke='white' stroke-opacity='.10' stroke-width='2'/><rect x='6' y='6' width='72' height='18' rx='9' fill='white' fill-opacity='.07'/><circle cx='28' cy='46' r='4' fill='white' fill-opacity='.12'/><circle cx='42' cy='46' r='4' fill='white' fill-opacity='.12'/><circle cx='56' cy='46' r='4' fill='white' fill-opacity='.12'/><circle cx='28' cy='60' r='4' fill='white' fill-opacity='.12'/><circle cx='42' cy='60' r='4' fill='white' fill-opacity='.12'/></svg>"),
+      linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0369a1 100%);
+  }
+  #modalLogin .modalContent { box-shadow: 0 24px 60px rgba(0,0,0,.45); border-top: 5px solid #0ea5e9; }
+  #modalLogin .loginMarca { text-align: center; margin: -4px 0 12px; color: #475569; font-size: 12px; }
+  #modalLogin .loginMarca b { display: block; font-size: 15px; color: #0f172a; }
+  /* pré-visualização da impressão */
+  #modalPrevia .modalContent { width: 760px; max-height: 96vh; display: flex; flex-direction: column; }
+  #modalPrevia .barraP { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  #modalPrevia .barraP .sp { flex: 1; }
+  #modalPrevia .btn.sel { background: #0369a1; color: #fff; }
+  #previaCaixa { background: #94a3b8; border-radius: 8px; padding: 14px; overflow: auto; display: flex; justify-content: center; }
+  #previaFolha { background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.35); position: relative; overflow: hidden; width: 100%; max-width: 640px; }
+  #previaFolha iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #previaInfo { font-size: 12px; color: #475569; margin-top: 8px; }
+  .modalContent { background: #fff; padding: 20px; border-radius: 12px; width: 400px; max-width: 100%; max-height: 90vh; overflow: auto; }
+  .modalContent label { display: block; margin-top: 10px; font-size: 12px; font-weight: 600; color: #334155; }
+  .modalContent input, .modalContent select { width: 100%; padding: 8px 10px; margin-top: 4px; border-radius: 8px; border: 1px solid #cbd5e1; }
+  .botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .linhaCampo { display: flex; gap: 6px; align-items: center; }
+  .linhaCampo .btn { white-space: nowrap; margin-top: 4px; }
+  #shareQr img { width: 160px; height: 160px; display: block; margin: 10px auto 0; }
+  #toasts { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 3000; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,.25); white-space: pre-line; }
+  .toast.erro { background: var(--danger); }
+
+  /* Destaque do mês */
+  .mesNav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .mesNav h3 { flex: 1; margin: 0; text-align: center; font-size: 17px; color: var(--navy); }
+  .diaG { border: 1px solid #f1f5f9; min-height: 76px; padding: 4px 5px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; text-align: left; }
+  .diaG b { font-size: 14px; }
+  .diaG .ic { font-size: 13px; line-height: 1; }
+  .diaG .nm { font-size: 10px; line-height: 1.15; font-weight: 600; }
+  .diaG .nm > div { margin-bottom: 2px; }
+  .diaG .nm .sq { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+  .diaG.weekend { background-color: #f8fafc; }
+  .mesH { margin: 14px 0 4px; font-size: 14px; color: var(--navy); }
+  .mesLista { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .mesLista li { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
+  .mesLista .dt { min-width: 118px; font-weight: 700; }
+  .mesLista .dt .sq { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+  .legMes { align-items: center; }
+  .legMes .legItem b { color: var(--text); }
+
+  /* Mobile */
+  #navMes, #barraBaixo { display: none; }
+  body.ro .dia { touch-action: pan-y; }
+  @media screen {
+    body.ro #navMes { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin: 0 auto 10px; max-width: 620px; font-weight: 700; color: var(--navy); }
+    body.ro .mes-box.mob-oculto { display: none; }
+    body.ro #calendario.um { grid-template-columns: minmax(0, 620px); justify-content: center; }
+  }
+  @media (max-width: 1200px) { #calendario { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 900px) {
+    #sidebarTipo { position: static; width: 100%; height: auto; border-left: none; border-bottom: 1px solid var(--border); }
+    #main { margin-right: 0; padding: 14px; }
+  }
+  @media (max-width: 700px) {
+    #calendario { grid-template-columns: 1fr; }
+    #navMes { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; font-weight: 700; color: var(--navy); }
+    .mes-box.mob-oculto { display: none; }
+    body.ro #barraBaixo {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0;
+      background: var(--navy); z-index: 900; padding: 6px 4px; justify-content: space-around;
+    }
+    #barraBaixo button { background: transparent; border: 0; color: #fff; font-size: 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+    #barraBaixo button span { font-size: 11px; }
+    body.ro { padding-bottom: 70px; }
+    body.ro .top-actions [data-acao="ics"], body.ro .top-actions [data-acao="print"], body.ro #pdfInfo { display: none !important; }
+    #modalMes { padding: 6px; align-items: flex-start; }
+    #modalMes .modalContent { width: 100% !important; padding: 10px; max-height: 96vh; }
+    #modalMes .mesNav h3 { font-size: 15px; }
+    #modalMes .weekHeader div { font-size: 9px; padding: 3px 0; }
+    #modalMes .diaG { min-height: 40px; padding: 2px 3px; font-size: 10px; }
+    #modalMes .diaG b { font-size: 11px; }
+    #modalMes .diaG .ic { font-size: 10px; }
+    #modalMes .diaG .nm { font-size: 7.5px; line-height: 1.1; word-break: break-word; }
+    #modalMes .diaG .nm > div { margin-bottom: 1px; }
+    #modalMes .mesH { font-size: 13px; margin: 10px 0 4px; }
+    .mesLista { font-size: 12px; }
+    .mesLista li { flex-wrap: wrap; gap: 4px 6px; padding: 4px 0; }
+    .mesLista .dt { min-width: 0; }
+  }
+
+  /* Celulares e telas de toque (inclui celular deitado ou "versão para computador"): botões do topo vão para a barra de baixo */
+  @media screen and (max-width: 900px), screen and (pointer: coarse) {
+    body.ro #barraBaixo { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: var(--navy); z-index: 900; padding: 6px 4px; justify-content: space-around; }
+    #barraBaixo button { background: transparent; border: 0; color: #fff; font-size: 18px; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+    #barraBaixo button:not([style*="none"]) { display: flex; }
+    #barraBaixo button span { font-size: 11px; }
+    body.ro { padding-bottom: 70px; }
+    body.ro .top-actions [data-acao="ics"], body.ro .top-actions [data-acao="print"], body.ro #pdfInfo { display: none !important; }
+  }
+
+  /* Impressão direta (Ctrl+P) */
+  @page { size: landscape; margin: 10mm; }
+  /* tela inicial (abertura do app) */
+  #splash { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; text-align: center; padding: 20px;
+    background: radial-gradient(circle at 15% 20%, rgba(56,189,248,.35), transparent 45%), radial-gradient(circle at 85% 80%, rgba(99,102,241,.40), transparent 50%), linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0369a1 100%);
+    transition: opacity .5s ease, visibility .5s ease; }
+  #splash.fim { opacity: 0; visibility: hidden; pointer-events: none; }
+  #splash .appIcone { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 14px 40px rgba(0,0,0,.45); animation: splashPop .7s cubic-bezier(.2,1.3,.4,1) both; }
+  #splash h1 { margin: 14px 0 0; font-size: 26px; letter-spacing: .3px; animation: splashSobe .6s .25s ease both; }
+  #splash p { margin: 0; color: #bae6fd; font-size: 14px; animation: splashSobe .6s .4s ease both; }
+  #splash .barra { width: 150px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.2); margin-top: 26px; overflow: hidden; animation: splashSobe .6s .5s ease both; }
+  #splash .barra i { display: block; height: 100%; width: 40%; border-radius: 4px; background: #fff; animation: splashBarra 1.1s ease-in-out infinite; }
+  @keyframes splashPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes splashSobe { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes splashBarra { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+  @media (prefers-reduced-motion: reduce) { #splash *, #splash { animation: none !important; transition: none !important; } }
+  @media print { #splash { display: none !important; } }
+  @media print {
+    body { background: #fff; }
+    #topbar .top-actions, #topbar .zona-switch, #sidebarTipo, #navMes, #barraBaixo, #toasts, .ed, .so-ro, .sino, .modal { display: none !important; }
+    #topbar { position: static; box-shadow: none; }
+    #main { margin: 0 !important; max-width: none; padding: 8px; }
+    #calendario { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .mes-box.mob-oculto { display: block !important; }
+    .mes-box, .bimCard, .ldb-card { break-inside: avoid; }
+    .sideCard { max-height: none; overflow: visible; }
+  }
+</style>
+</head>
+<body class="ro">
+<div id="splash" role="status" aria-label="Carregando o Calendário Escolar Digital">
+  <svg class="appIcone" viewBox="0 0 112 112" aria-hidden="true">
+    <defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>
+    <rect width="112" height="112" rx="26" fill="url(#spg)"/>
+    <rect x="22" y="28" width="68" height="62" rx="10" fill="#fff"/>
+    <path d="M22 38a10 10 0 0 1 10-10h48a10 10 0 0 1 10 10v10H22z" fill="#f59e0b"/>
+    <rect x="36" y="20" width="7" height="16" rx="3.5" fill="#0f172a"/><rect x="69" y="20" width="7" height="16" rx="3.5" fill="#0f172a"/>
+    <g fill="#cbd5e1"><circle cx="38" cy="62" r="4"/><circle cx="56" cy="62" r="4"/><circle cx="74" cy="62" r="4"/><circle cx="38" cy="78" r="4"/><circle cx="74" cy="78" r="4"/></g>
+    <path d="M47 78l7 7 13-14" fill="none" stroke="#16a34a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <h1>Calendário Escolar Digital</h1>
+  <p>Carregando o calendário…</p>
+  <div class="barra"><i></i></div>
+</div>
+
+<div id="toasts"></div>
+
+<header id="topbar">
+  <div class="brand">
+    <img id="logoEsq" class="logo" alt="">
+    <div>
+      <h1 id="tituloClick">Calendário Escolar Digital</h1>
+      <div class="sub" id="subTitulo">Zona Urbana · 2026</div>
+    </div>
+    <img id="logoCen" class="logo" alt="">
+  </div>
+
+  <div class="zona-switch" id="zonas">
+    <button type="button" data-zona="urbana" class="ativa">🏙️ Zona Urbana</button>
+    <button type="button" data-zona="rural">🌾 Zona Rural</button>
+  </div>
+
+  <div class="top-actions">
+    <span id="pdfInfo"></span>
+    <button type="button" class="btn btn-dark" data-acao="ics">📲 Agenda (.ics)</button>
+    <button type="button" class="btn btn-warn so-ro" data-acao="print">🖨️ Imprimir</button>
+
+    <div class="mn ed">
+      <button type="button" class="btn mnBtn">⚙️ Gestão ▾</button>
+      <div class="mnDrop">
+        <button type="button" data-acao="admin">🎨 Painel Admin (Cores &amp; Logos)</button>
+        <button type="button" data-acao="import">🎉 Importar Feriados Nacionais</button>
+        <button type="button" data-acao="auditoria">🔎 Auditar Regras LDB</button>
+        <button type="button" id="prefLeg" data-acao="prefLeg">🧾 Legenda embaixo de cada mês</button>
+        <button type="button" id="prefMarc" data-acao="prefMarc">🎨 Marcador nos dias</button>
+        <button type="button" id="prefZonas" data-acao="prefZonas">🏙️ Botões Urbana/Rural no topo…</button>
+        <button type="button" data-acao="copiarZona">📋 Copiar de Outra Zona</button>
+        <button type="button" data-acao="share">🔗 Compartilhar Calendário</button>
+        <button type="button" data-acao="pdf">📄 Publicar PDF (QR Code)</button>
+        <button type="button" data-acao="print">🖨️ Imprimir (com QR Code)</button>
+        <button type="button" data-acao="export">📊 Exportar CSV</button>
+        <button type="button" id="mnManut" data-acao="manut">🛠️ Modo manutenção…</button>
+        <button type="button" data-acao="logout" style="color:var(--danger)">🚪 Sair do Modo Master</button>
+      </div>
+    </div>
+  </div>
+  <img id="logoDir" class="logo" alt="">
+</header>
+
+<aside id="sidebarTipo" class="ed">
+  <h2>Ferramentas</h2>
+  <button type="button" id="t-limpar" data-t="clear" class="btn btn-danger btn-full">❌ Limpar Dia</button>
+  <button type="button" id="t-desfazer" class="btn btn-ghost btn-full btnUndo" data-acao="undo" disabled>↩ Desfazer (Ctrl+Z)</button>
+  <button type="button" id="t-intervalo" class="btn btn-ghost btn-full" data-acao="intervalo">↔ Período (2 cliques): OFF</button>
+  <input type="text" id="desc" placeholder="Observação ao pintar (opcional)" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-top:8px;font-size:13px">
+
+  <h2>Legendas Principais</h2>
+  <div id="tiposPrincipais" class="tipoGrupo"></div>
+
+  <h2>Marcações Opcionais</h2>
+  <div class="muted" style="margin-top:-4px">Ao marcar um dia (ou arrastar um período), abre a tela para informar a descrição. O registro entra também em Eventos Escolares.</div>
+  <div id="tiposOpcionais" class="tipoGrupo"></div>
+</aside>
+
+<main id="main">
+  <!-- Barra de Meta Legal LDB -->
+  <section class="ldb-card">
+    <div class="ldb-info">
+      <div class="ldb-header">
+        <span>Meta Legal LDB (Mínimo 200 dias letivos / 800h)</span>
+        <span id="ldbTexto">0 / 200 dias (0%) · 0h</span>
+      </div>
+      <div class="ldb-bar"><div class="ldb-fill" id="ldbFill" style="width:0%"></div></div>
+    </div>
+    <div class="ldb-stats">
+      <div class="stat-pill"><div class="lbl">Dias Letivos</div><div class="val" id="totalDiasLetivos">0</div></div>
+      <div class="stat-pill"><div class="lbl">Sábados Letivos</div><div class="val" id="totalSabadosCard">0</div></div>
+    </div>
+  </section>
+
+  <div id="esteMes" class="cardMes" style="display:none"></div>
+
+  <div id="navMes">
+    <button type="button" class="btn btn-ghost" data-mnavm="-1">‹ Anterior</button>
+    <span id="navMesNome"></span>
+    <button type="button" class="btn btn-ghost" data-mnavm="1">Próximo ›</button>
+    <button type="button" class="btn btn-ok" id="navVista" data-vista="alternar">Ver 1 mês</button>
+  </div>
+
+  <div id="calendario"></div>
+  <div id="legendFull"></div>
+
+  <h3 class="sec">📚 Bimestres Letivos</h3>
+  <button type="button" class="btn ed" data-acao="bimNovo" style="margin-bottom:10px">➕ Inserir Bimestre</button>
+  <div id="cardBimestres"></div>
+
+  <h3 class="sec">📊 Distribuição por Dia da Semana</h3>
+  <div id="semanaTotais"></div>
+
+  <div id="secoes"></div>
+</main>
+
+<nav id="barraBaixo">
+  <button type="button" data-ir="calendario">🗓️<span>Calendário</span></button>
+  <button type="button" data-ir="sec-evento">⭐<span>Eventos</span></button>
+  <button type="button" data-acao="pdfBaixar" id="barraPdf" style="display:none">📄<span>Baixar PDF</span></button>
+  <button type="button" data-acao="ics">📲<span>Agenda</span></button>
+</nav>
+
+<!-- Modais -->
+<div id="modalLogin" class="modal"><div class="modalContent">
+  <h3 style="margin-top:0">🔐 Acesso do Master</h3>
+  <div class="loginMarca"><b>Calendário Escolar Digital</b>Entre para editar o calendário e acessar o Painel Administrativo</div>
+  <label for="loginUsuario">Usuário</label>
+  <input type="text" id="loginUsuario" placeholder="Deixe em branco se houver só um">
+  <label for="loginSenha">Senha</label>
+  <input type="password" id="loginSenha">
+  <div id="loginMsg" style="color:var(--danger);font-size:12px;margin-top:6px"></div>
+  <div class="botoes">
+    <button type="button" class="btn btn-ghost" data-fechar>Cancelar</button>
+    <button type="button" class="btn" id="loginBtn">Entrar</button>
+  </div>
+</div></div>
+
+<div id="modalItem" class="modal"><div class="modalContent">
+  <h3 id="miTitulo" style="margin-top:0"></h3>
+  <label for="miData">Data ou intervalo (ex.: 15/05 ou 10/07 a 24/07)</label>
+  <input type="text" id="miData">
+  <label for="miDesc">Descrição</label>
+  <input type="text" id="miDesc">
+  <div id="miEmojiBox"><label for="miEmoji">Emoji (opcional)</label><input type="text" id="miEmoji" maxlength="12" placeholder="⭐"></div>
+  <div id="miTipoBox"><label for="miTipo">Tipo</label><select id="miTipo"><option value="feriado">Feriado</option><option value="facultado">Facultado</option></select></div>
+  <div class="botoes">
+    <button type="button" class="btn btn-ghost" data-fechar>Cancelar</button>
+    <button type="button" class="btn btn-ok" id="miSalvar">Salvar</button>
+  </div>
+</div></div>
+
+<div id="modalBimestre" class="modal"><div class="modalContent">
+  <h3 id="bimTitulo" style="margin-top:0">Novo Bimestre</h3>
+  <label for="bimIni">Início</label><input type="date" id="bimIni">
+  <label for="bimFim">Término</label><input type="date" id="bimFim">
+  <div class="botoes">
+    <button type="button" class="btn btn-ghost" data-fechar>Cancelar</button>
+    <button type="button" class="btn btn-ok" id="bimSalvar">Salvar</button>
+  </div>
+</div></div>
+
+<div id="modalMes" class="modal"><div class="modalContent" style="width:780px">
+  <div class="mesNav">
+    <button type="button" class="btn btn-ghost" data-mnav="-1">‹</button>
+    <h3 id="mesTitulo"></h3>
+    <button type="button" class="btn btn-ghost" data-mnav="1">›</button>
+  </div>
+  <div id="mesCorpo"></div>
+  <div class="botoes"><button type="button" class="btn btn-ghost" data-fechar>Fechar</button></div>
+</div></div>
+
+<div id="modalAuditoria" class="modal"><div class="modalContent" style="width:600px">
+  <h3 style="margin-top:0">🔎 Auditoria das Regras de Contagem</h3>
+  <div id="auditoriaCorpo"></div>
+  <div class="botoes"><button type="button" class="btn btn-ghost" data-fechar>Fechar</button></div>
+</div></div>
+
+<!-- Modo manutenção -->
+<div id="modalZonas" class="modal"><div class="modalContent" style="width:440px;max-width:96vw">
+  <h3 style="margin-top:0">🏙️ Botões do topo</h3>
+  <div class="muted">Escolha quais zonas ficam <b>visíveis</b>. Isso vale para os botões do topo e também para o que os visitantes acessam: <b>link, QR Code da folha impressa/PDF e QR do compartilhamento</b>. Os dois marcados = o visitante vê as duas zonas; só um marcado = o visitante vê só aquela zona.</div>
+  <label style="display:flex;gap:8px;align-items:center;margin:12px 0 6px;font-weight:600"><input type="checkbox" id="zonUrb" style="width:auto"> 🏙️ Mostrar o botão Zona Urbana</label>
+  <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px;font-weight:600"><input type="checkbox" id="zonRur" style="width:auto"> 🌾 Mostrar o botão Zona Rural</label>
+  <div class="botoes">
+    <button type="button" class="btn btn-ghost" data-fechar>Cancelar</button>
+    <button type="button" class="btn" id="zonasSalvar" data-acao="zonasSalvar">Salvar</button>
+  </div>
+</div></div>
+<div id="modalManut" class="modal"><div class="modalContent" style="width:440px">
+  <h3 style="margin-top:0">🛠️ Modo manutenção</h3>
+  <div class="muted">Quando ativo, quem abrir o <b>link de visualização</b> vê um aviso de manutenção no lugar do calendário. Você (Master) continua acessando normalmente.</div>
+  <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-weight:600"><input type="checkbox" id="manutAtivo" style="width:auto"> Calendário em manutenção</label>
+  <label for="manutMsg">Mensagem exibida aos visitantes</label>
+  <textarea id="manutMsg" rows="4" maxlength="500" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;resize:vertical" placeholder="Estamos atualizando o calendário. Volte em alguns minutos."></textarea>
+  <div id="manutInfo" class="muted" style="margin-top:6px"></div>
+  <div class="botoes">
+    <button type="button" class="btn btn-ghost" data-fechar>Cancelar</button>
+    <button type="button" class="btn" id="manutSalvar">Salvar</button>
+  </div>
+</div></div>
+
+<!-- Pré-visualização da impressão -->
+<div id="modalPrevia" class="modal"><div class="modalContent">
+  <h3 style="margin:0 0 8px">🖨️ Pré-visualização da impressão</h3>
+  <div class="barraP">
+    <span class="muted" style="margin:0">Folha:</span>
+    <button type="button" class="btn btn-ghost sel" data-previa="A4">A4</button>
+    <button type="button" class="btn btn-ghost" data-previa="A3">A3</button>
+    <span class="sp"></span>
+    <button type="button" class="btn" id="previaImprimir">🖨️ Imprimir</button>
+    <button type="button" class="btn btn-ghost" id="previaFechar">Fechar</button>
+  </div>
+  <div id="previaCaixa"><div id="previaFolha"></div></div>
+  <div id="previaInfo"></div>
+</div></div>
+
+<!-- Escolha da folha para imprimir -->
+<div id="modalFolha" class="modal"><div class="modalContent" style="width:360px;text-align:center">
+  <h3 style="margin-top:0">🖨️ Imprimir calendário</h3>
+  <div class="muted">Escolha o tamanho da folha (retrato, uma página).</div>
+  <div style="display:flex;gap:10px;margin:14px 0 6px">
+    <button type="button" class="btn" data-folha="A4" style="flex:1;padding:14px 8px">A4<br><small>210 × 297 mm</small></button>
+    <button type="button" class="btn" data-folha="A3" style="flex:1;padding:14px 8px">A3<br><small>297 × 420 mm · letra maior</small></button>
+  </div>
+  <button type="button" class="btn" id="folhaCancelar" style="background:#e2e8f0;color:#334155">Cancelar</button>
+</div></div>
+
+<!-- Compartilhar (link só de visualização) -->
+<div id="modalShare" class="modal"><div class="modalContent" style="width:480px">
+  <h3 id="shareTitulo" style="margin-top:0">🔗 Compartilhar Calendário</h3>
+  <div class="muted">Quem receber o link apenas <b>visualiza</b>: não altera, não exclui e não vê os menus do Master.</div>
+  <div class="muted">🔓 Para abrir <b>sem login no Google</b>, a implantação do web app precisa estar com <b>“Quem pode acessar: Qualquer pessoa”</b>. No menu da planilha, use <b>Verificar se o link é livre</b>.</div>
+
+  <div id="shareModoBox" style="border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;margin:10px 0 4px">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="radio" name="shareModo" value="zona" style="width:auto" checked> <span id="shareModoZona">Só esta zona</span></label>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:600;margin-top:4px"><input type="radio" name="shareModo" value="ambas" style="width:auto"> Zona Urbana e Zona Rural (o visitante escolhe)</label>
+  </div>
+  <label for="shareLink">Link de visualização</label>
+  <div class="linhaCampo"><input type="text" id="shareLink" readonly><button type="button" class="btn" id="shareCopiar">Copiar</button></div>
+
+  <label for="shareUrlPublica">Endereço público (Google Sites ou seu domínio) – opcional</label>
+  <div class="linhaCampo"><input type="text" id="shareUrlPublica" placeholder="https://sites.google.com/view/..."><button type="button" class="btn" id="shareSalvarUrl">Salvar</button></div>
+
+  <label for="shareEmbed">Para embutir no Google Sites (Inserir &gt; Incorporar &gt; Por URL), use:</label>
+  <div class="linhaCampo"><input type="text" id="shareEmbed" readonly><button type="button" class="btn" id="shareCopiarEmbed">Copiar</button></div>
+
+  <label for="shareEmails">Enviar por e-mail (separe vários com vírgula)</label>
+  <div class="linhaCampo"><input type="text" id="shareEmails" placeholder="nome@escola.gov.br, outro@escola.gov.br"><button type="button" class="btn btn-ok" id="shareEnviar">Enviar</button></div>
+
+  <div style="display:flex;gap:6px;margin-top:12px">
+    <a class="btn btn-ok" id="shareWa" target="_blank" rel="noopener" style="flex:1;justify-content:center">WhatsApp</a>
+  </div>
+  <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin-top:12px">
+    <b>📱 QR Code</b>
+    <label for="shareQrUrl">Endereço do QR Code (editável)</label>
+    <input type="text" id="shareQrUrl" placeholder="https://...">
+    <label for="shareQrDesc">Descrição (aparece abaixo do QR Code)</label>
+    <input type="text" id="shareQrDesc" maxlength="60" placeholder="Acessar Calendário Escolar">
+    <div id="shareQr"></div>
+    <button type="button" class="btn btn-ok btn-full" id="shareQrBaixar">⬇️ Baixar QR Code</button>
+  </div>
+  <div class="botoes"><button type="button" class="btn btn-ghost" data-fechar>Fechar</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+
+var GAS = !!(window.google && google.script && google.script.run);
+var $ = function (id) { return document.getElementById(id); };
+var NOMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+var BASE_PRINCIPAL = ['dia_Letivo', 'feriado', 'recesso', 'Início_do_Ano_Escolar', 'jornada_pedagógica', 'planejamento_Anual', 'Início_do_Ano_Letivo', 'avaliação_Bimestral', 'recuperação_Paralela', 'ferias', 'facultado', 'Término_do_Ano_Letivo', 'conselho_de_classe', 'Término_do_Ano_Escolar'];
+var BASE_OPCIONAL = ['Início_Bimestral', 'Término_Bimestral', 'pro_Saeb', 'jogos_Interescolares', 'evento'];
+var SECOES_UI = [
+  { k: 'sabado', t: '📆 Sábados Letivos', e: '📆', n: 'Sábado Letivo' },
+  { k: 'feriado', t: '🎉 Feriados', e: '🎉', n: 'Feriado', tipo: true },
+  { k: 'evento', t: '⭐ Eventos Escolares', e: '⭐', n: 'Evento' },
+  { k: 'comemorativa', t: '🔖 Datas Comemorativas', e: '🔖', n: 'Data Comemorativa' }
+];
+
+var estado = { ano: new Date().getFullYear(), cfg: {}, dup: [], dados: {}, listas: {}, bim: [], municipio: '', cont: {}, sab: 0, prefs: { legendaMes: false, marcador: 'emoji', zUrb: true, zRur: true }, token: '', urlApp: '', linkVisitante: '' };
+var MESTRE = false, ZONA = 'urbana', tipoAtual = 'dia_Letivo', pintando = false, buffer = {}, undoStack = [];
+var LEITURA = ['getManutencao', 'getDadosIniciais', 'getContagens', 'calcularDiasSemanaPorMes', 'exportCalendarCsv', 'getPdfBase64', 'getBimestresResumo', 'auditoriaCalendario'];
+var ESCRITA = ['definirManutencao', 'pintarSabadosLetivos', 'copiarDeOutraZona', 'saveBatch', 'restaurarDatas', 'marcarFeriadosNacionais', 'inserirItem', 'editarItem', 'excluirItem', 'calcularESalvarBimestre', 'editarBimestre', 'excluirBimestre', 'salvarDiasSemana', 'salvarAnoLetivo', 'salvarMunicipio', 'salvarPrefs', 'publicarPdf', 'compartilharPorEmail', 'salvarUrlPublica'];
+var itemAtual = null, bimEdit = null, modoIntervalo = false, intervaloIni = null;
+var mesMobile = new Date().getMonth() + 1, vistaMobile = 'mes', mobIniciado = false;
+var MODO = '<?= modo ?>', ZONA_URL = '<?= zona ?>';
+if (MODO !== 'visitante') MODO = 'master';
+if (ZONA_URL === 'rural' || ZONA_URL === 'urbana') ZONA = ZONA_URL;
+if (ZONA_URL === 'ambas' && MODO === 'visitante') document.body.classList.add('duas-zonas');
+
+function toast(msg, tipo) {
+  var t = document.createElement('div');
+  t.className = 'toast' + (tipo === 'erro' ? ' erro' : '');
+  t.textContent = msg; $('toasts').appendChild(t);
+  setTimeout(function () { t.remove(); }, 3800);
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_'); }
+function sairLocal() {
+  try { sessionStorage.removeItem('cal_master_token'); } catch (x) {}
+  MESTRE = false; estado.token = ''; document.body.classList.add('ro');
+}
+function pad(n) { return ('0' + n).slice(-2); }
+function isoDe(a, m, d) { return a + '-' + pad(m) + '-' + pad(d); }
+function rotulo(t) {
+  var c = estado.cfg[t];
+  if (c && c.tag) return c.tag;
+  if (t === 'ferias') return 'Férias';
+  var peq = ['de', 'do', 'da', 'dos', 'das', 'e'];
+  return String(t).replace(/_/g, ' ').trim().split(/\s+/).map(function (w, i) { return (i > 0 && peq.indexOf(w.toLowerCase()) > -1) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+}
+function emojiDe(t) { var c = estado.cfg[t]; return (c && c.emoji) || '📌'; }
+function regraDe(t) { var c = estado.cfg[t]; return (c && c.conta) || 'neutro'; }
+
+/* Comunicação com o Apps Script */
+function rpc(nome, args, ok, falha) {
+  if (!GAS) return;
+  if (ESCRITA.indexOf(nome) > -1) { args = [nome, args || [], estado.token, ZONA]; nome = 'executar'; }
+  else if (LEITURA.indexOf(nome) > -1) { args = [nome, args || [], ZONA]; nome = 'ler'; }
+  var r = google.script.run.withSuccessHandler(ok || function () {}).withFailureHandler(function (e) {
+    var msg = String((e && e.message) || e || '');
+    if (/Sessão do Master expirada/.test(msg)) { sairLocal(); toast('Sessão expirada. Entre novamente.', 'erro'); $('modalLogin').classList.add('aberto'); return; }
+    if (falha) falha(e); else toast('Erro: ' + msg, 'erro');
+  });
+  r[nome].apply(r, args || []);
+}
+
+function carregar(ano, forcar) {
+  rpc('getDadosIniciais', [ano || null, !!forcar], function (d) {
+    if (d.zona) ZONA = d.zona;
+    estado.ano = d.ano; estado.cfg = d.config || {}; estado.dup = d.dup || [];
+    estado.dados = d.pinturas || {};
+    estado.listas = { feriado: d.feriados || [], evento: d.eventos || [], comemorativa: d.comemorativas || [], sabado: d.sabados || [] };
+    estado.bim = d.bimestres || []; estado.municipio = d.municipio || '';
+    estado.urlApp = d.urlApp || ''; estado.linkVisitante = d.linkVisitante || ''; estado.linkAmbas = d.linkAmbas || (d.urlApp ? d.urlApp + '?page=visualizar&zona=ambas' : ''); estado.urlPublica = d.urlPublica || ''; estado.logos = d.logos || {};
+    estado.prefs = d.prefs || estado.prefs; aplicarLogos(d.logos); rotuloPrefs();
+    $('subTitulo').textContent = (ZONA === 'rural' ? 'Zona Rural' : 'Zona Urbana') + ' · ' + estado.ano + (estado.municipio ? ' · ' + estado.municipio : '');
+    document.querySelectorAll('#zonas button').forEach(function (b) { b.classList.toggle('ativa', b.dataset.zona === ZONA); });
+    mostrarPdf(!!d.pdfUrl);
+    montarTipos(); renderCalendario(); aplicarContagens(d); renderListas(); renderBimestres(); renderEsteMes();
+    splashPronto();
+  });
+}
+/* Tela inicial: fica pelo menos ~1,5 s e some assim que os dados chegam (no máximo 8 s) */
+var splashT0 = Date.now(), splashFechado = false;
+function splashPronto() {
+  if (splashFechado) return; splashFechado = true;
+  var resto = Math.max(0, 1500 - (Date.now() - splashT0));
+  setTimeout(function () { var el = $('splash'); if (el) { el.classList.add('fim'); setTimeout(function () { el.remove(); }, 700); } }, resto);
+}
+setTimeout(splashPronto, 8000);
+
+function mostrarPdf(tem) {
+  $('barraPdf').style.display = tem ? '' : 'none';
+  $('pdfInfo').innerHTML = tem ? '<button type="button" class="btn btn-dark" data-acao="pdfBaixar">📄 Baixar PDF</button>' : '';
+}
+
+function aplicarContagens(d) {
+  var c = d.contagem || {}, tot = 0;
+  estado.cont = c;
+  for (var m = 1; m <= 12; m++) {
+    var n = c[m] || 0; tot += n;
+    var el = $('tot' + m); if (el) el.textContent = n + ' dias';
+  }
+  $('totalDiasLetivos').textContent = tot;
+  $('totalSabadosCard').textContent = d.totalSabados || 0;
+  var pct = Math.min(100, Math.round((tot / 200) * 100));
+  $('ldbTexto').textContent = tot + ' / 200 dias (' + pct + '%) · ' + (tot * 4) + 'h';
+  var fill = $('ldbFill'); fill.style.width = pct + '%';
+  fill.classList.toggle('abaixo', tot < 200);
+  if (d.semana && d.semana.totais) {
+    var t = d.semana.totais, dias = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+    $('semanaTotais').innerHTML = '<table class="semTab"><tr>' + dias.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr><tr>' +
+      dias.map(function (x) { return '<td>' + (t[x] || 0) + '</td>'; }).join('') + '</tr></table>';
+  }
+  renderEsteMes();
+  atualizarLegendasMes();
+}
+
+/* Paleta de tipos e legenda */
+function montarTipos() {
+  var base = BASE_PRINCIPAL.concat(BASE_OPCIONAL);
+  var extras = Object.keys(estado.cfg).filter(function (k) { return base.indexOf(k) < 0; });
+  function btns(l) {
+    return l.map(function (t) {
+      var c = (estado.cfg[t] || {}).cor, em = emojiDe(t);
+      var cor = c ? '<span class="tpCor" style="background:' + esc(c) + '" title="Cor que será pintada"></span>' : '<span class="tpCor sem" title="Sem cor: marca só o ícone"></span>';
+      return '<button type="button" data-t="' + esc(t) + '" class="r-' + esc(regraDe(t)) + '">' + cor + '<span class="tpEm">' + esc(em || '') + '</span><span class="tpNome">' + esc(rotulo(t)) + '</span></button>';
+    }).join('');
+  }
+  $('tiposPrincipais').innerHTML = btns(BASE_PRINCIPAL);
+  $('tiposOpcionais').innerHTML = btns(BASE_OPCIONAL.concat(extras));
+  $('legendFull').innerHTML = base.concat(extras).map(function (t) {
+    var c = (estado.cfg[t] || {}).cor;
+    var mk = c ? '<span class="sq" style="background:' + esc(c) + '"></span>' : '<span>' + esc(emojiDe(t)) + '</span>';
+    return '<div class="legendItem">' + mk + '<span>' + esc(rotulo(t)) + '</span></div>';
+  }).join('');
+  setTipo(tipoAtual);
+}
+/* Marcações Opcionais (exceto início/término de bimestre) são tratadas como eventos: ao marcar, abre a tela de registro e entram também em Eventos Escolares */
+function tiposOpcionaisLista() {
+  var base = BASE_PRINCIPAL.concat(BASE_OPCIONAL);
+  return BASE_OPCIONAL.concat(Object.keys(estado.cfg).filter(function (k) { return base.indexOf(k) < 0; }));
+}
+function ehTipoEvento(t) {
+  if (!t || t === 'clear') return false;
+  var n = norm(t);
+  if (n === 'inicio_bimestral' || n === 'termino_bimestral') return false;
+  return tiposOpcionaisLista().indexOf(t) > -1;
+}
+function fmtBR(d) { return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
+function diasDoTexto(txt) {
+  function um(x) {
+    var m = String(x).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+    if (!m) return null;
+    var dt = new Date(+(m[3] || estado.ano), +m[2] - 1, +m[1]);
+    return (dt.getMonth() === +m[2] - 1 && dt.getDate() === +m[1]) ? dt : null;
+  }
+  var p = String(txt).trim().split(/\s+a\s+/), a = um(p[0]), b = p.length > 1 ? um(p[1]) : a;
+  if (!a || !b || p.length > 2 || a > b || (b - a) / 864e5 > 400) return null;
+  var dias = [];
+  for (var d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) dias.push(isoDe(d.getFullYear(), d.getMonth() + 1, d.getDate()));
+  return { dias: dias, ini: a, fim: b };
+}
+function abrirEventoMarcacao(a, b) {
+  var dm = function (iso) { return iso.slice(8) + '/' + iso.slice(5, 7); };
+  itemAtual = { k: 'evento', id: null, marca: tipoAtual };
+  $('miTitulo').textContent = 'Adicionar Registro — ' + rotulo(tipoAtual);
+  $('miData').value = a === b ? dm(a) : dm(a) + ' a ' + dm(b);
+  $('miDesc').value = ''; $('miEmoji').value = emojiDe(tipoAtual);
+  $('miEmojiBox').style.display = ''; $('miTipoBox').style.display = 'none';
+  $('modalItem').classList.add('aberto');
+  setTimeout(function () { $('miDesc').focus(); }, 50);
+}
+function salvarMarcacaoEvento(txt, desc, emoji) {
+  var r = diasDoTexto(txt);
+  if (!r) { toast('Data inválida. Use 15/05 ou 10/07 a 24/07.', 'erro'); return; }
+  var t = itemAtual.marca, cor = (estado.cfg[t] || {}).cor || '', dsc = desc || rotulo(t), ic = emoji || emojiDe(t);
+  var ents = r.dias.map(function (iso) { return { dateISO: iso, type: t, color: cor, icon: ic, desc: dsc }; });
+  var texto = r.dias.length === 1 ? fmtBR(r.ini) : fmtBR(r.ini) + ' a ' + fmtBR(r.fim);
+  var btn = $('miSalvar'); btn.disabled = true;
+  rpc('saveBatch', [ents], function () {
+    rpc('inserirItem', ['evento', texto, dsc, 'evento', ic], function () {
+      btn.disabled = false; $('modalItem').classList.remove('aberto'); carregar(estado.ano, true); toast('Marcação salva no calendário e em Eventos Escolares ✓');
+    }, function (e) {
+      btn.disabled = false; carregar(estado.ano, true); toast('Marcado no calendário, mas o registro em Eventos não foi salvo: ' + ((e && e.message) || e), 'erro');
+    });
+  }, function () { btn.disabled = false; });
+}
+function setTipo(t) {
+  tipoAtual = t;
+  document.querySelectorAll('#sidebarTipo button[data-t]').forEach(function (b) { b.classList.toggle('active', b.dataset.t === t); });
+}
+$('sidebarTipo').addEventListener('click', function (e) { var b = e.target.closest('button[data-t]'); if (b) setTipo(b.dataset.t); });
+
+/* Calendário */
+function renderCalendario() {
+  var a = estado.ano, h = '', sem = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
+  var hoje = new Date(), hojeStr = isoDe(hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate());
+  for (var m = 0; m < 12; m++) {
+    var n = new Date(a, m + 1, 0).getDate(), off = (new Date(a, m, 1).getDay() + 6) % 7, i;
+    h += '<div class="mes-box" id="mes' + (m + 1) + '"><span class="sino" data-mes="' + (m + 1) + '">🔍</span><h3 data-mes="' + (m + 1) + '">' + NOMES[m] + ' <span class="tot" id="tot' + (m + 1) + '"></span></h3><div class="weekHeader">' +
+      sem.map(function (s) { return '<div>' + s + '</div>'; }).join('') + '</div><div class="dias">';
+    for (i = 0; i < off; i++) h += '<div class="adjacent"></div>';
+    for (var d = 1; d <= n; d++) {
+      var iso = isoDe(a, m + 1, d);
+      h += '<div class="dia' + ((off + d - 1) % 7 > 4 ? ' weekend' : '') + (iso === hojeStr ? ' hoje' : '') + '" data-date="' + iso + '"><span>' + d + '</span><span class="icons"></span></div>';
+    }
+    h += '</div></div>';
+  }
+  $('calendario').innerHTML = h;
+  Object.keys(estado.dados).forEach(atualizarCelula);
+  if (!mobIniciado) { mobIniciado = true; if (estado.ano !== new Date().getFullYear()) mesMobile = 1; }
+  mostrarMesMobile(mesMobile);
+}
+/* Emoji de uma marcação no dia: marcação opcional (sem cor) mostra sempre o emoji atual da legenda; as coloridas seguem a preferência "Marcador" */
+function emojiEntrada(e) {
+  var c = estado.cfg[e.type] || {};
+  if (!(c.cor || e.color)) return e.icon || c.emoji || '';
+  return estado.prefs.marcador === 'cor' ? '' : (e.icon || '');
+}
+function emojisDoDia(iso) {
+  var out = [];
+  (estado.dados[iso] || []).forEach(function (e) { var em = emojiEntrada(e); if (em && out.indexOf(em) < 0) out.push(em); });
+  return out;
+}
+function atualizarCelula(iso) {
+  var c = document.querySelector('.dia[data-date="' + iso + '"]');
+  if (!c) return;
+  var cor = '', tt = [], ems = emojisDoDia(iso);
+  (estado.dados[iso] || []).forEach(function (e) {
+    if (e.color) cor = e.color;
+    tt.push(rotulo(e.type) + (e.desc ? ': ' + e.desc : ''));
+  });
+  c.style.background = cor; c.title = tt.join(' | ');
+  var box = c.querySelector('.icons');
+  box.className = 'icons' + (ems.length > 2 ? ' n' + Math.min(ems.length, 6) : '');
+  box.innerHTML = ems.map(function (e) { return '<i>' + esc(e) + '</i>'; }).join('');
+}
+function mostrarMesMobile(m) {
+  mesMobile = Math.min(12, Math.max(1, m));
+  document.querySelectorAll('#calendario .mes-box').forEach(function (b, i) { b.classList.toggle('mob-oculto', vistaMobile === 'mes' && i + 1 !== mesMobile); });
+  $('calendario').classList.toggle('um', vistaMobile === 'mes');
+  $('navMesNome').textContent = NOMES[mesMobile - 1] + ' ' + estado.ano;
+  $('navVista').textContent = vistaMobile === 'mes' ? 'Ver ano todo' : 'Ver 1 mês';
+}
+
+/* Card "Este Mês" */
+function mesDaData(txt) {
+  var s = String(txt || ''), r = /(\d{1,2})\/(\d{1,2})/.exec(s);
+  if (r) return Number(r[2]);
+  r = /\d{4}-(\d{2})-\d{2}/.exec(s);
+  return r ? Number(r[1]) : 0;
+}
+function corFeriado(i) { return (i && i.color) || ((estado.cfg[(i && i.type) || 'feriado'] || {}).cor) || (estado.cfg.feriado || {}).cor || ''; }
+function renderEsteMes() {
+  var box = $('esteMes'), hoje = new Date();
+  if (hoje.getFullYear() !== estado.ano) { box.style.display = 'none'; return; }
+  var m = hoje.getMonth() + 1, linhas = [];
+  SECOES_UI.forEach(function (s) {
+    (estado.listas[s.k] || []).forEach(function (i) {
+      if (mesDaData(i.date) === m) linhas.push('<li>' + (s.k === 'feriado' ? chipHtml(corFeriado(i), s.e) : (s.k === 'evento' && i.icon ? esc(i.icon) : s.e)) + ' <b>' + esc(i.date) + '</b> — ' + esc(i.desc) + '</li>');
+    });
+  });
+  box.innerHTML = '<div class="emTitulo"><b>📌 Este mês: ' + NOMES[m - 1] + '</b><span class="emBadge">' + (estado.cont[m] || 0) + ' dias letivos</span></div>' +
+    '<ul>' + (linhas.join('') || '<li style="color:var(--muted)">Nenhuma data registrada neste mês.</li>') + '</ul>';
+  box.style.display = '';
+}
+
+var DIAS_SEM = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'], mesAtual = 1;
+function corDe(e) { return (estado.cfg[e.type] || {}).cor || e.color || ''; }
+function chipHtml(cor, emoji) { return cor ? '<span class="sq" style="background:' + esc(cor) + '"></span>' : '<span>' + esc(emoji || '📌') + '</span>'; }
+function rotuloItem(t) {
+  var n = norm(t);
+  if (n === 'comemorativa') return 'Data Comemorativa';
+  if (n === 'sabado') return 'Sábado Letivo';
+  return rotulo(t);
+}
+function proxIso(iso) { var d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + 1); return isoDe(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
+/* Marcações do mês (exceto dia letivo), agrupadas em períodos e em ordem de data: inclui feriados, recessos, eventos e datas comemorativas */
+function itensDoMes(m) {
+  var pref = estado.ano + '-' + pad(m) + '-', grupos = {}, out = [];
+  Object.keys(estado.dados).sort().forEach(function (iso) {
+    if (iso.indexOf(pref) !== 0) return;
+    estado.dados[iso].forEach(function (e) {
+      if (!e.type || norm(e.type) === 'dia_letivo') return;
+      var k = e.type + '|' + (e.desc || '');
+      (grupos[k] = grupos[k] || { e: e, dias: [] }).dias.push(iso);
+    });
+  });
+  Object.keys(grupos).forEach(function (k) {
+    var g = grupos[k], ini = g.dias[0], ant = ini;
+    var fecha = function (a, b) { out.push({ ini: a, fim: b, ord: +a.slice(8), type: g.e.type, desc: g.e.desc || '', cor: corDe(g.e), icon: g.e.icon || emojiDe(g.e.type) }); };
+    for (var i = 1; i < g.dias.length; i++) { if (g.dias[i] === proxIso(ant)) ant = g.dias[i]; else { fecha(ini, ant); ini = ant = g.dias[i]; } }
+    fecha(ini, ant);
+  });
+  ['evento', 'comemorativa'].forEach(function (k) {
+    var ic = (SECOES_UI.filter(function (x) { return x.k === k; })[0] || {}).e || '📌';
+    (estado.listas[k] || []).forEach(function (i) {
+      var mm = /(\d{1,2})\/(\d{1,2})/.exec(String(i.date || ''));
+      if (!mm || +mm[2] !== m) return;
+      var dia = +mm[1];
+      if (out.some(function (o) { return o.desc === i.desc && o.ord === dia; })) return;
+      out.push({ ini: null, fim: null, texto: i.date, ord: dia, type: k, desc: i.desc || '', cor: (estado.cfg[k] || {}).cor || '', icon: i.icon || ic });
+    });
+  });
+  out.sort(function (a, b) { return a.ord - b.ord; });
+  return out;
+}
+function textoPeriodo(o) {
+  if (o.texto) return o.texto;
+  var dm = function (iso) { return iso.slice(8) + '/' + iso.slice(5, 7); };
+  if (o.ini === o.fim) return dm(o.ini) + ' (' + DIAS_SEM[new Date(o.ini + 'T00:00:00').getDay()] + ')';
+  return dm(o.ini) + ' a ' + dm(o.fim);
+}
+/* Legenda embaixo de cada mês: um item por tipo (cor ou emoji + nome), na ordem em que aparecem no mês (do dia 1 ao 31) */
+function atualizarLegendasMes() {
+  document.querySelectorAll('.legMes').forEach(function (x) { x.remove(); });
+  if (!estado.prefs.legendaMes) return;
+  for (var m = 1; m <= 12; m++) {
+    var pref = estado.ano + '-' + pad(m) + '-', vistos = {}, itens = [];
+    Object.keys(estado.dados).sort().forEach(function (iso) {
+      if (iso.indexOf(pref) !== 0) return;
+      estado.dados[iso].forEach(function (e) {
+        if (!e.type || vistos[e.type]) return;
+        vistos[e.type] = 1;
+        itens.push('<span class="legItem">' + chipHtml(corDe(e), (estado.cfg[e.type] || {}).emoji || e.icon) + esc(rotuloItem(e.type)) + '</span>');
+      });
+    });
+    var box = $('mes' + m);
+    if (box && itens.length) box.insertAdjacentHTML('beforeend', '<div class="legMes">' + itens.join('') + '</div>');
+  }
+}
+function rotuloPrefs() {
+  var a = $('prefLeg'), b = $('prefMarc'), z = $('prefZonas');
+  var su = estado.prefs.zUrb !== false, sr = estado.prefs.zRur !== false;
+  if (document.body.classList.contains('duas-zonas')) su = sr = true;
+  document.body.classList.toggle('sem-zonas', false);
+  document.querySelectorAll('#zonas button').forEach(function (bt) { bt.style.display = (bt.dataset.zona === 'rural' ? sr : su) ? '' : 'none'; });
+  if (z) z.textContent = '🏙️ Zonas visíveis (topo, link e QR): ' + (su && sr ? 'URBANA + RURAL' : su ? 'SÓ URBANA' : 'SÓ RURAL') + '…';
+  if (a) a.textContent = '🧾 Legenda embaixo de cada mês: ' + (estado.prefs.legendaMes ? 'LIGADA' : 'DESLIGADA');
+  if (b) b.textContent = '🎨 Marcador nos dias: ' + (estado.prefs.marcador === 'cor' ? 'SÓ COR' : 'COR + EMOJI');
+}
+/* Janela de destaque do mês: calendário grande + lista de feriados, recessos, eventos e datas comemorativas em ordem de data */
+/* Dias (ISO) de um texto de lista: "14/04", "11 a 13/06/2026", "15/12/2026 a 18/12/2026" */
+function diasDaLista(txt) {
+  txt = String(txt || '').trim();
+  var m = /^(\d{1,2})\s*a\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(txt);
+  if (m) txt = m[1] + '/' + m[3] + (m[4] ? '/' + m[4] : '') + ' a ' + m[2] + '/' + m[3] + (m[4] ? '/' + m[4] : '');
+  var r = diasDoTexto(txt);
+  return r ? r.dias : [];
+}
+function abrirMes(m) {
+  mesAtual = Math.min(12, Math.max(1, m));
+  var a = estado.ano, n = new Date(a, mesAtual, 0).getDate(), off = (new Date(a, mesAtual - 1, 1).getDay() + 6) % 7, h = '', i;
+  $('mesTitulo').textContent = NOMES[mesAtual - 1] + ' ' + a + ' — ' + (estado.cont[mesAtual] || 0) + ' dias letivos';
+  h += '<div class="weekHeader">' + ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'].map(function (x) { return '<div>' + x + '</div>'; }).join('') + '</div><div class="dias">';
+  for (i = 0; i < off; i++) h += '<div class="adjacent"></div>';
+  for (var d = 1; d <= n; d++) {
+    var iso = isoDe(a, mesAtual, d), cor = '', ems = emojisDoDia(iso), nome = '', vistosN = {};
+    ['evento', 'comemorativa'].forEach(function (k) {
+      var ic0 = (SECOES_UI.filter(function (x) { return x.k === k; })[0] || {}).e || '';
+      (estado.listas[k] || []).forEach(function (it) {
+        if (diasDaLista(it.date).indexOf(iso) < 0) return;
+        var jaTem = (estado.dados[iso] || []).some(function (e) { return e.desc === it.desc; });
+        if (jaTem || vistosN[it.desc]) return;
+        vistosN[it.desc] = 1;
+        var em = it.icon || ic0;
+        if (em && ems.indexOf(em) < 0) ems.push(em);
+        nome += '<div>' + esc(it.desc) + '</div>';
+      });
+    });
+    (estado.dados[iso] || []).forEach(function (e) {
+      if (corDe(e)) cor = corDe(e);
+      if (e.type && norm(e.type) !== 'dia_letivo') {
+        var tx = e.desc || rotuloItem(e.type), ic = (estado.cfg[e.type] || {}).emoji || e.icon || '';
+        if (e.type !== 'evento' && e.icon) ic = e.icon;
+        if (e.desc && !ehTipoEvento(e.type) && e.type !== 'evento' && e.type !== 'comemorativa' && norm(e.desc).indexOf(norm(rotuloItem(e.type))) < 0) tx = e.desc + ' (' + rotuloItem(e.type) + ')';
+        if (!vistosN[tx]) { vistosN[tx] = 1; nome += '<div>' + esc(tx) + '</div>'; }
+      }
+    });
+    h += '<div class="diaG' + ((off + d - 1) % 7 > 4 ? ' weekend' : '') + '"' + (cor ? ' style="background:' + esc(cor) + '"' : '') + '><b>' + d + '</b><span class="ic' + (ems.length > 4 ? ' peq' : '') + '">' + ems.map(function (e) { return '<i>' + esc(e) + '</i>'; }).join('') + '</span><span class="nm">' + nome + '</span></div>';
+  }
+  h += '</div>';
+  $('mesCorpo').innerHTML = h;
+  $('modalMes').classList.add('aberto');
+}
+
+/* Pintura e Desfazer */
+function pintar(cell) {
+  if (!cell || !cell.dataset.date || buffer[cell.dataset.date]) return;
+  var iso = cell.dataset.date, atual = estado.dados[iso] || [];
+  var prev = JSON.parse(JSON.stringify(atual));
+  var c = estado.cfg[tipoAtual] || {};
+  var e = tipoAtual === 'clear' ? { dateISO: iso, type: '', color: '', icon: '', desc: '' }
+    : { dateISO: iso, type: tipoAtual, color: c.cor || '', icon: c.emoji || '', desc: $('desc').value.trim() };
+  var t = norm(e.type), dup = estado.dup;
+  var novo = atual.filter(function (x) { return !t ? false : (dup.indexOf(t) > -1 ? norm(x.type) !== t : dup.indexOf(norm(x.type)) > -1); });
+  if (t) novo.push(e);
+  if (novo.length) estado.dados[iso] = novo; else delete estado.dados[iso];
+  buffer[iso] = { prev: prev, e: e };
+  atualizarCelula(iso);
+}
+function confirmarPintura() {
+  var ks = Object.keys(buffer); if (!ks.length) return;
+  var snap = {}, ents = [];
+  ks.forEach(function (k) { snap[k] = buffer[k].prev; ents.push(buffer[k].e); });
+  buffer = {}; undoStack.push(snap);
+  $('t-desfazer').disabled = false;
+  rpc('saveBatch', [ents], function () { toast('Salvo ✓'); rpc('getContagens', [estado.ano], aplicarContagens); });
+}
+function desfazer() {
+  var s = undoStack.pop(); if (!s) return;
+  if (!undoStack.length) $('t-desfazer').disabled = true;
+  Object.keys(s).forEach(function (iso) {
+    if (s[iso].length) estado.dados[iso] = s[iso]; else delete estado.dados[iso];
+    atualizarCelula(iso);
+  });
+  rpc('restaurarDatas', [s], function () { toast('Desfeito ↩'); rpc('getContagens', [estado.ano], aplicarContagens); });
+}
+
+$('calendario').addEventListener('pointerdown', function (e) {
+  var c = e.target.closest('.dia[data-date]');
+  if (!c || !MESTRE) return;
+  e.preventDefault();
+  if (modoIntervalo) {
+    if (!intervaloIni) { intervaloIni = c.dataset.date; c.classList.add('iniIntervalo'); toast('Clique no dia final do período.'); }
+    else {
+      var a = intervaloIni, b = c.dataset.date; if (a > b) { var tmp = a; a = b; b = tmp; }
+      intervaloIni = null; document.querySelectorAll('.iniIntervalo').forEach(function (x) { x.classList.remove('iniIntervalo'); });
+      if (ehTipoEvento(tipoAtual)) { abrirEventoMarcacao(a, b); return; }
+      buffer = {};
+      for (var d = new Date(a + 'T00:00:00'), fim = new Date(b + 'T00:00:00'); d <= fim; d.setDate(d.getDate() + 1)) {
+        pintar(document.querySelector('.dia[data-date="' + isoDe(d.getFullYear(), d.getMonth() + 1, d.getDate()) + '"]'));
+      }
+      confirmarPintura();
+    }
+    return;
+  }
+  if (ehTipoEvento(tipoAtual)) { selEvento = {}; selEvento[c.dataset.date] = true; c.classList.add('sel'); return; }
+  pintando = true; buffer = {}; pintar(c);
+});
+var selEvento = null;
+function finalizarSelecaoEvento() {
+  var dias = Object.keys(selEvento || {}).sort();
+  selEvento = null;
+  document.querySelectorAll('.dia.sel').forEach(function (x) { x.classList.remove('sel'); });
+  if (dias.length) abrirEventoMarcacao(dias[0], dias[dias.length - 1]);
+}
+document.addEventListener('pointermove', function (e) {
+  if (selEvento) {
+    var el0 = document.elementFromPoint(e.clientX, e.clientY), c0 = el0 && el0.closest('.dia[data-date]');
+    if (c0) { selEvento[c0.dataset.date] = true; c0.classList.add('sel'); }
+    return;
+  }
+  if (!pintando) return;
+  var el = document.elementFromPoint(e.clientX, e.clientY);
+  if (el) pintar(el.closest('.dia[data-date]'));
+});
+document.addEventListener('pointerup', function () { if (selEvento) { finalizarSelecaoEvento(); return; } if (pintando) { pintando = false; confirmarPintura(); } });
+document.addEventListener('pointercancel', function () { if (selEvento) { finalizarSelecaoEvento(); return; } if (pintando) { pintando = false; confirmarPintura(); } });
+
+/* Listas e Bimestres */
+/* Ordena os registros por mês e dia (primeira data do texto: "14/04", "11 a 13/06/2026", "15/12/2026 a 18/12/2026") */
+function chaveData(t) {
+  t = String(t || '');
+  var m = /(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/.exec(t), p = /^\s*(\d{1,2})\s*(?:a|à|-|–)\s*(\d{1,2})\/(\d{1,2})/.exec(t);
+  if (p) return (+p[3]) * 100 + (+p[1]);
+  return m ? (+m[2]) * 100 + (+m[1]) : 9999;
+}
+function ordenarPorData(arr) {
+  return (arr || []).map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return (chaveData(a.x.date) - chaveData(b.x.date)) || (a.i - b.i); }).map(function (o) { return o.x; });
+}
+function renderListas() {
+  $('secoes').innerHTML = SECOES_UI.map(function (s) {
+    var dados = ordenarPorData(estado.listas[s.k]);
+    return '<h3 class="sec" id="sec-' + s.k + '">' + s.t + '</h3>' +
+      '<button type="button" class="btn ed" data-novo="' + s.k + '" style="margin-bottom:8px">➕ Inserir ' + s.n + '</button> ' +
+      (s.k === 'feriado' ? '<button type="button" class="btn btn-ok ed" data-acao="import" style="margin-bottom:8px">🎉 Importar feriados nacionais para o calendário</button>' : '') +
+      '<div class="sideCard"><ul>' + (dados.map(function (i) {
+        return '<li><span>' + (s.k === 'evento' && i.icon ? esc(i.icon) : s.e) + ' <b>' + esc(i.date) + '</b> — ' + esc(i.desc) + '</span>' +
+          '<span class="ed"><button type="button" class="btn btn-ghost" style="padding:2px 6px" data-edit="' + s.k + '" data-id="' + esc(i.id) + '">✏️</button> ' +
+          '<button type="button" class="btn btn-danger" style="padding:2px 6px" data-del="' + s.k + '" data-id="' + esc(i.id) + '">🗑️</button></span></li>';
+      }).join('') || '<li style="color:var(--muted)">Nenhum registro.</li>') + '</ul></div>';
+  }).join('');
+}
+function renderBimestres() {
+  $('cardBimestres').innerHTML = estado.bim.map(function (b, idx) {
+    return '<div class="bimCard"><h4>' + esc(b.bimestre) + 'º Bimestre</h4><div><b>' + esc(b.inicio) + '</b> a <b>' + esc(b.fim) + '</b> · ' + esc(b.totalDias) + ' dias (' + esc(b.totalHoras) + 'h)</div>' +
+      '<div class="ed" style="margin-top:8px"><button type="button" class="btn btn-ghost" style="padding:4px 8px;font-size:12px" data-bedit="' + idx + '">Editar</button> <button type="button" class="btn btn-danger" style="padding:4px 8px;font-size:12px" data-bdel="' + esc(b.bimestre) + '">Excluir</button></div></div>';
+  }).join('') || '<div style="color:var(--muted);font-size:13px">Nenhum bimestre cadastrado.</div>';
+}
+
+/* Agenda .ics (gerada no navegador a partir das marcações) */
+function icsTxt(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+function gerarIcs() {
+  var agora = new Date(), stamp = agora.getUTCFullYear() + pad(agora.getUTCMonth() + 1) + pad(agora.getUTCDate()) + 'T' + pad(agora.getUTCHours()) + pad(agora.getUTCMinutes()) + pad(agora.getUTCSeconds()) + 'Z';
+  var out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendario Escolar Digital//PT-BR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Calendário Escolar ' + estado.ano];
+  Object.keys(estado.dados).sort().forEach(function (iso) {
+    estado.dados[iso].forEach(function (e, idx) {
+      if (!e.type || norm(e.type) === 'dia_letivo') return;
+      var d = new Date(iso + 'T00:00:00'), prox = new Date(d.getTime()); prox.setDate(prox.getDate() + 1);
+      var ini = iso.replace(/-/g, ''), fim = prox.getFullYear() + pad(prox.getMonth() + 1) + pad(prox.getDate());
+      out.push('BEGIN:VEVENT', 'UID:' + ini + '-' + idx + '-' + ZONA + '@calendario-escolar', 'DTSTAMP:' + stamp,
+        'DTSTART;VALUE=DATE:' + ini, 'DTEND;VALUE=DATE:' + fim,
+        'SUMMARY:' + icsTxt(rotulo(e.type) + (e.desc ? ' - ' + e.desc : '')), 'END:VEVENT');
+    });
+  });
+  out.push('END:VCALENDAR');
+  return out.join('\r\n');
+}
+function baixar(nome, conteudo, tipo) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function baixarBlob(nome, blob) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nome;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function b64ParaBlob(b64, tipo) {
+  var bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: tipo });
+}
+function aplicarLogos(lg) {
+  lg = lg || {};
+  [['logoEsq', lg.esquerdo], ['logoCen', lg.centro], ['logoDir', lg.direito]].forEach(function (p) {
+    var el = $(p[0]);
+    if (p[1]) { el.onerror = function () { el.classList.remove('on'); }; el.src = p[1]; el.classList.add('on'); }
+    else { el.removeAttribute('src'); el.classList.remove('on'); }
+  });
+}
+
+/* ---------- Impressão, PDF publicado e QR Code ---------- */
+function zonaTxt() { return ZONA === 'rural' ? 'Zona Rural' : 'Zona Urbana'; }
+/* QR da folha impressa e do PDF = link de acesso ao calendário online.
+   Os dois calendários publicados -> abre os dois (visitante escolhe); só um publicado -> abre direto esse. */
+function publicados() { var u = estado.prefs.zUrb !== false, r = estado.prefs.zRur !== false; if (!u && !r) u = r = true; return { urbana: u, rural: r }; }
+function qrAbreDuas() { var p = publicados(); return !!(p.urbana && p.rural && estado.linkAmbas); }
+function linkQrImpressao() {
+  var p = publicados(), minha = ZONA === 'rural' ? p.rural : p.urbana;
+  if (estado.linkAmbas && (qrAbreDuas() || !minha)) return estado.linkAmbas;
+  return estado.linkVisitante;
+}
+function gerarQr(url) {
+  if (!url || !window.QRCode) return '';
+  try {
+    var d = document.createElement('div');
+    new QRCode(d, { text: url, width: 260, height: 260, correctLevel: QRCode.CorrectLevel.M });
+    var c = d.querySelector('canvas');
+    return c ? c.toDataURL('image/png') : '';
+  } catch (e) { return ''; }
+}
+function chaveData(txt) { var m = /(\d{1,2})\/(\d{1,2})/.exec(String(txt || '')); return m ? (+m[2]) * 100 + (+m[1]) : 9999; }
+function listaImp(arr, icone) {
+  return (arr || []).slice().sort(function (a, b) { return chaveData(a.date) - chaveData(b.date); }).map(function (i) {
+    return '<div class="li2">' + (icone && i.icon ? esc(i.icon) + ' ' : '') + '<b>' + esc(i.date) + '</b> — ' + esc(i.desc) + '</div>';
+  }).join('') || '<div class="li2">—</div>';
+}
+function legendaImp() {
+  var grupos = { letivo: [], nao_letivo: [], neutro: [] }, h = '';
+  var tit = { letivo: '✅ Contam como dia letivo', nao_letivo: '⛔ Não letivos', neutro: '➖ Não alteram a contagem' };
+  Object.keys(estado.cfg).forEach(function (t) { (grupos[regraDe(t)] || grupos.neutro).push(t); });
+  Object.keys(grupos).forEach(function (r) {
+    if (!grupos[r].length) return;
+    h += '<div class="legG">' + tit[r] + '</div><div class="cols2l">';
+    grupos[r].forEach(function (t) {
+      var c = (estado.cfg[t] || {}).cor;
+      h += '<div class="li">' + (c ? '<span class="sq" style="background:' + esc(c) + '"></span>' : '<span>' + esc(emojiDe(t)) + '</span>') + '<span>' + esc(rotulo(t)) + '</span></div>';
+    });
+    h += '</div>';
+  });
+  return h;
+}
+/* Página de impressão / PDF (A3 retrato): cabeçalho, 12 meses, legenda, bimestres, listas e QR Code do link de visualização */
+function docImpressao(qr) {
+  var css = Array.prototype.map.call(document.querySelectorAll('style'), function (s) { return s.textContent; }).join('\n').replace(/@page\s*\{[^}]*\}/g, '');
+  var extra = '@page{size:A4 portrait;margin:3mm}' +
+    'body{background:#fff;margin:0;font-size:14px}' +
+    '.pg{width:1085px;margin:0 auto;padding:0;--k:1;--kf:1;--kt:1;--kl:1}' +
+    '.hdr{display:flex;align-items:center;gap:10px;padding:0 4px}.hdr .ht{flex:1;text-align:center}.hdr .lg{display:flex;gap:10px;align-items:center}.hdr img{height:52px;max-width:100px;object-fit:contain}' +
+    'h2.t{text-align:center;margin:1px 0;font-size:19px;line-height:1.15;color:#0f172a}' +
+    '.corpo{display:grid;grid-template-columns:var(--wl,250px) 1fr;gap:8px;align-items:stretch;margin-top:8px}' +
+    '.lado{display:flex;flex-direction:column;justify-content:flex-start}.lado>:last-child{margin-bottom:0;flex:1}' +
+    '.dir{display:flex;flex-direction:column}.dir #calendario{flex:1;grid-auto-rows:1fr}' +
+    '.pbox{background:#fff;border:1px solid #ddd;border-radius:6px;padding:5px 9px;margin-bottom:8px;break-inside:avoid}' +
+    '.pbox h4{margin:0 0 3px;color:#0f172a;font-size:16px}' +
+    '.legG{font-weight:bold;color:#0369a1;margin:4px 0 1px;font-size:14px}' +
+    '.li{display:flex;gap:6px;align-items:center;padding:0;font-size:14px;line-height:1.2}.cols2l{column-count:1}.cols2l .li{break-inside:avoid}' +
+    '.li2{padding:0;font-size:14px;line-height:1.2}' +
+    '.bl{padding:2px 0;border-bottom:1px solid #eee;font-size:14px;line-height:1.2}' +
+    '.tot2{display:flex;gap:6px;margin-bottom:8px}.tot2>div{flex:1;text-align:center;border-radius:10px;padding:5px 2px;font-weight:bold;font-size:12px}.tot2 .n{font-size:26px;line-height:1.1}' +
+    '.semTab{width:100%}.semTab th,.semTab td{padding:3px 1px;font-size:14px}' +
+    '.qrbox{text-align:center}.qrbox img{width:70%;height:auto;display:block;margin:4px auto}' +
+    '.cols3{column-count:3;column-gap:14px}.cols3 .li2{break-inside:avoid;padding-bottom:2px}.cols2{column-count:2;column-gap:8px}.cols2 .li2{break-inside:avoid}.boxCom{margin-top:16px}.rowF{display:grid;grid-template-columns:var(--wl,250px) 1fr;gap:8px;margin-top:8px;align-items:stretch}.rowF .pbox{margin-bottom:8px}.rowF .dirF>.pbox:last-child{margin-bottom:0}.qrbox2{text-align:center;margin-bottom:0!important;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4px 8px!important}.qrbox2 b{display:block;font-size:14px;color:#0f172a}.qrbox2 img{width:84px;height:84px;display:block;margin:3px auto}.qrbox2 .cap{font-size:11px;line-height:1.15;color:#334155}' +
+    '#calendario{grid-template-columns:repeat(3,1fr)!important;gap:8px}.legMes{font-size:14px!important;gap:2px 8px;margin-top:6px;line-height:1.2}' +
+    '.mes-box.mob-oculto{display:block!important}.sino{display:none!important}.mes-box{padding:6px 8px;break-inside:avoid}.mes-box h3{padding-right:0}' +
+    '.dia,.adjacent{min-height:calc(36px*var(--k))}.dia{font-size:calc(13px*var(--kf))}.dia .icons{font-size:calc(11px*var(--kf))}.dia .icons.n3,.dia .icons.n4{font-size:calc(9px*var(--kf))}.dia .icons.n5,.dia .icons.n6{font-size:calc(7.5px*var(--kf))}' +
+    '.weekHeader div{font-size:calc(11px*var(--kf));padding:calc(6px*var(--k)) 2px}.mes-box h3{font-size:calc(15px*var(--kf))}' +
+    '.dia.hoje{outline:none!important}.dia{cursor:default}';
+  var logo = function (l) {
+    var u = (estado.logos || {})[l];
+    return u ? '<img src="' + esc(u) + '" referrerpolicy="no-referrer" crossorigin="anonymous" alt="">' : '';
+  };
+  var cal = $('calendario').innerHTML.replace(/\bmob-oculto\b/g, '');
+  var bim = estado.bim.slice().sort(function (a, b) { return a.bimestre - b.bimestre; }).map(function (b) {
+    return '<div class="bl"><b>' + esc(b.bimestre) + 'º Bimestre</b> – ' + esc(b.totalDias) + ' dias<br>' + esc(b.inicio) + ' a ' + esc(b.fim) + '</div>';
+  }).join('') || '<div class="li2">—</div>';
+  var qrBox = qr ? '<div class="pbox qrbox2"><b>📱 Calendário online</b><img src="' + qr + '" alt="QR Code"><div class="cap">Aponte a câmera para abrir e baixar o PDF.</div></div>' : '';
+  var mun = estado.municipio ? ' - ' + esc(estado.municipio) : '';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Calendário Escolar ' + estado.ano + '</title><style>' + css + extra + '</style></head><body>' +
+    '<div class="pg"><div class="hdr"><div class="lg">' + logo('esquerdo') + '</div><div class="ht">' +
+    '<h2 class="t">SECRETARIA MUNICIPAL DE EDUCAÇÃO</h2>' +
+    '<h2 class="t">CALENDÁRIO ESCOLAR ' + zonaTxt().toUpperCase() + ' ' + estado.ano + mun + '</h2></div><div class="lg">' + logo('centro') + logo('direito') + '</div></div>' +
+    '<div class="corpo"><div class="lado">' +
+      '<div class="tot2"><div style="background:#f0f8ff">Dias Letivos<div class="n">' + esc($('totalDiasLetivos').textContent) + '</div></div>' +
+      '<div style="background:#fff0f5">Sábados Letivos<div class="n">' + esc($('totalSabadosCard').textContent) + '</div></div></div>' +
+      '<div class="pbox boxLeg"><h4>Legenda</h4>' + legendaImp() + '</div>' +
+      '<div class="pbox"><h4>📚 Bimestres</h4>' + bim + '</div>' +
+      '<div class="pbox"><h4>📊 Dias da Semana Letivos</h4>' + $('semanaTotais').innerHTML + '</div>' +
+      '<div class="pbox boxSab"><h4>📆 Sábados Letivos</h4>' + '<div class="cols2">' + listaImp(estado.listas.sabado) + '</div></div>' +
+      '<div class="pbox boxFer"><h4>' + chipHtml(corFeriado(), '🎉') + ' Feriados</h4>' + listaImp(estado.listas.feriado) + '</div>' +
+    '</div><div class="dir">' +
+      '<div id="calendario">' + cal + '</div>' +
+    '</div></div>' +
+    '<div class="' + (qr ? 'rowF' : 'rowF" style="grid-template-columns:1fr') + '">' + qrBox + '<div class="dirF">' +
+    '<div class="pbox"><h4>⭐ Eventos Escolares</h4><div class="cols3">' + listaImp(estado.listas.evento, true) + '</div></div></div></div>' +
+    '<div class="pbox boxCom"><h4>🔖 Datas Comemorativas</h4><div class="cols3">' + listaImp(estado.listas.comemorativa) + '</div></div>' +
+    '</div></body></html>';
+}
+/* Faz a página ocupar a folha inteira: aumenta (ou reduz) a altura dos dias e a letra até a altura do conteúdo bater com a da folha */
+/* Letras fixas (título 16px, texto 14px). Acha a menor largura lógica W da página, e a maior altura de dia (k), para que tudo caiba em UMA folha
+   de proporção 'prop' (altura/largura). Depois a página é reduzida para a largura da folha (zoom, na impressão; escala, no PDF). */
+function ajustarPagina(doc, prop) {
+  var pg = doc.querySelector('.pg'), arr = function (v) { return Math.round(v * 100) / 100; };
+  var set = function (k, wl) { pg.style.setProperty('--k', k); pg.style.setProperty('--kf', arr(1 + (k - 1) * 0.6)); pg.style.setProperty('--wl', wl + 'px'); };
+  for (var W = 1085; W <= 2600; W += 25) {
+    pg.style.width = W + 'px';
+    for (var wl = 230; wl <= 290; wl += 20) {
+      for (var k = 1.1; k >= 0.69; k = arr(k - 0.2)) { set(k, wl); if (pg.offsetHeight <= W * prop) return W; }
+    }
+  }
+  set(0.7, 230); return parseInt(pg.style.width, 10);
+}
+function aguardarImagens(doc, ms) {
+  var imgs = Array.prototype.slice.call(doc.images || []);
+  return new Promise(function (res) {
+    var falta = imgs.filter(function (i) { return !i.complete; }).length;
+    if (!falta) { res(); return; }
+    var fimUm = function () { if (--falta <= 0) res(); };
+    imgs.forEach(function (i) { if (!i.complete) { i.addEventListener('load', fimUm); i.addEventListener('error', fimUm); } });
+    setTimeout(res, ms || 4000);
+  });
+}
+/* Modo manutenção (só Master) */
+function mostrarFaixaManut(m) {
+  var f = $('faixaManut');
+  if (!f) { f = document.createElement('div'); f.id = 'faixaManut'; f.style.cssText = 'display:none;background:#f59e0b;color:#1f2937;padding:6px 12px;font-size:13px;font-weight:600;text-align:center'; document.body.insertBefore(f, document.body.firstChild); }
+  f.style.display = (m && m.ativo && MESTRE) ? 'block' : 'none';
+  f.textContent = '🛠️ Modo manutenção ATIVO — os visitantes veem o aviso de manutenção. (Gestão › Modo manutenção para desativar)';
+  var b = $('mnManut'); if (b) b.textContent = (m && m.ativo ? '🟠 Manutenção ATIVA — desativar…' : '🛠️ Modo manutenção…');
+}
+function carregarManut() { if (MESTRE) rpc('getManutencao', [], function (m) { estado.manut = m || {}; mostrarFaixaManut(m); }); }
+function abrirManut() {
+  var m = estado.manut || {};
+  $('manutAtivo').checked = !!m.ativo; $('manutMsg').value = m.msg || '';
+  $('manutInfo').textContent = m.ativo && m.desde ? 'Ativo desde ' + new Date(m.desde).toLocaleString('pt-BR') + '.' : 'Desativado.';
+  $('modalManut').classList.add('aberto');
+}
+document.addEventListener('click', function (e) {
+  if (e.target.id !== 'manutSalvar') return;
+  var ativo = $('manutAtivo').checked, msg = $('manutMsg').value.trim();
+  rpc('definirManutencao', [ativo, msg], function (m) {
+    estado.manut = m || {}; mostrarFaixaManut(m); $('modalManut').classList.remove('aberto');
+    toast(ativo ? 'Modo manutenção ATIVADO. Os visitantes veem o aviso.' : 'Modo manutenção desativado. O calendário voltou ao normal para os visitantes.');
+  });
+});
+/* Pré-visualização: mostra a página exatamente como será impressa (mesmo desenho e mesmo ajuste automático) */
+var previaFolha = 'A4';
+function desenharPrevia() {
+  var caixa = $('previaFolha'), A3 = previaFolha === 'A3';
+  caixa.style.paddingTop = (A3 ? 420 / 297 : 297 / 210) * 100 + '%';
+  caixa.innerHTML = '';
+  document.querySelectorAll('#modalPrevia [data-previa]').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-previa') === previaFolha); });
+  var fr = document.createElement('iframe'); caixa.appendChild(fr);
+  var d = fr.contentDocument; d.open(); d.write(docImpressao(gerarQr(linkQrImpressao()))); d.close();
+  $('previaInfo').textContent = 'Montando a pré-visualização…';
+  var fontes = (d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve();
+  Promise.all([aguardarImagens(d, 4000), fontes]).then(function () {
+    var largura = fr.clientWidth || 600, W = ajustarPagina(d, 1.41), pg = d.querySelector('.pg');
+    pg.style.zoom = ((largura - 8) / W).toFixed(4); d.body.style.margin = '4px';
+    var mm = A3 ? 1090 / W : 760 / W, px = (14 * mm).toFixed(1);
+    $('previaInfo').textContent = 'Folha ' + previaFolha + ' retrato, 1 página · letra impressa dos textos ≈ ' + px + ' px (≈ ' + (px * 0.75).toFixed(1) + ' pt). Com poucos itens a letra cresce; com muitos, diminui.';
+  });
+}
+function abrirPrevia() {
+  if (!estado || !estado.dados) { toast('Aguarde o calendário carregar.', 'erro'); return; }
+  $('modalPrevia').classList.add('aberto'); desenharPrevia();
+}
+document.addEventListener('click', function (e) {
+  var pv = e.target.closest && e.target.closest('#modalPrevia [data-previa]');
+  if (pv) { previaFolha = pv.getAttribute('data-previa'); desenharPrevia(); return; }
+  if (e.target.id === 'previaFechar' || e.target.id === 'modalPrevia') { $('modalPrevia').classList.remove('aberto'); $('previaFolha').innerHTML = ''; return; }
+  if (e.target.id === 'previaImprimir') { imprimir(previaFolha); return; }
+  var b = e.target.closest && e.target.closest('#modalFolha [data-folha]');
+  if (b) { $('modalFolha').classList.remove('aberto'); imprimir(b.getAttribute('data-folha')); return; }
+  if (e.target.id === 'folhaCancelar' || e.target.id === 'modalFolha') $('modalFolha').classList.remove('aberto');
+});
+function imprimir(folha) {
+  folha = folha === 'A3' ? 'A3' : 'A4';
+  var qr = gerarQr(linkQrImpressao());
+  if (!qr && !confirm('Não foi possível gerar o QR Code (o web app ainda não foi publicado ou a biblioteca não carregou). Imprimir mesmo assim, sem o QR Code?')) return;
+  var w = window.open('', '_blank');
+  if (!w) { toast('Permita pop-ups para imprimir.', 'erro'); return; }
+  w.document.write(docImpressao(qr)); w.document.close();
+  /* folga nas laterais e embaixo: o navegador imprime com margens próprias e não pode criar uma 2ª página */
+  var st = w.document.createElement('style');
+  st.textContent = '@page{size:' + folha + ' portrait;margin:3mm}@media print{html,body{height:auto!important;overflow:hidden!important}.pg{break-inside:avoid;page-break-after:avoid;page-break-inside:avoid}}';
+  w.document.head.appendChild(st);
+  setTimeout(function () {
+    var fontes = (w.document.fonts && w.document.fonts.ready) ? w.document.fonts.ready : Promise.resolve();
+    Promise.all([aguardarImagens(w.document, 4000), fontes]).then(function () {
+      var W = ajustarPagina(w.document, 1.41);
+      w.document.querySelector('.pg').style.zoom = ((folha === 'A3' ? 1090 : 760) / W).toFixed(4);   /* área útil: A4 = 204 mm ≈ 771 px; A3 = 291 mm ≈ 1100 px */
+      w.print();
+    });
+  }, 300);
+}
+function publicarPdfQr() {
+  if (!window.html2canvas || !window.jspdf) { toast('As bibliotecas de PDF não carregaram. Verifique a internet e recarregue a página.', 'erro'); return; }
+  var btn = document.querySelector('.mnDrop [data-acao="pdf"]'), txt = btn ? btn.textContent : '', t0 = Date.now();
+  var etapa = function (n, t) { if (btn) btn.textContent = 'Gerando PDF… ' + n + '/3 ' + t; return new Promise(function (r) { setTimeout(r, 40); }); };
+  if (btn) btn.disabled = true;
+  var fr = document.createElement('iframe');
+  fr.style.cssText = 'position:fixed;left:-20000px;top:0;width:2800px;height:4000px;border:0';
+  document.body.appendChild(fr);
+  var fim = function () { if (btn) { btn.disabled = false; btn.textContent = txt; } if (fr.parentNode) fr.remove(); };
+  var doc = fr.contentDocument;
+  etapa(1, '(montando a página)').then(function () {
+    doc.open(); doc.write(docImpressao(gerarQr(linkQrImpressao()))); doc.close();
+    return aguardarImagens(doc, 3000);
+  }).then(function () {
+    ajustarPagina(doc, 1.41);
+    return etapa(2, '(desenhando)');
+  }).then(function () {
+    return window.html2canvas(doc.querySelector('.pg'), { scale: 1.4, useCORS: true, backgroundColor: '#ffffff', windowWidth: 2800, logging: false, imageTimeout: 3000 });
+  }).then(function (canvas) {
+    return etapa(3, '(enviando)').then(function () { return canvas; });
+  }).then(function (canvas) {
+    var pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a3', compress: true });
+    var pw = 291, ph = 414, w = pw, h = canvas.height / canvas.width * pw;
+    if (h > ph) { h = ph; w = ph * canvas.width / canvas.height; }
+    pdf.addImage(canvas.toDataURL('image/jpeg', 0.9), 'JPEG', (297 - w) / 2, 3, w, h);
+    var b64 = pdf.output('datauristring').split(',')[1];
+    fr.remove();
+    rpc('publicarPdf', [estado.ano, b64], function (res) {
+      fim(); mostrarPdf(true);
+      toast('PDF publicado em ' + Math.round((Date.now() - t0) / 1000) + ' s! Os visitantes já podem baixar pelo botão "Baixar PDF".' + ((res && res.aviso) ? '\n' + res.aviso : ''));
+    }, function (e) { fim(); toast('Erro ao publicar: ' + ((e && e.message) || e), 'erro'); });
+  }).catch(function (e) { fim(); toast('Não foi possível gerar o PDF: ' + ((e && e.message) || e), 'erro'); });
+}
+
+/* ---------- Compartilhar ---------- */
+var shareAmbas = false;
+function shareAtualizar() {
+  var p = publicados(), minha = ZONA === 'rural' ? p.rural : p.urbana, usaAmbas = shareAmbas || !minha;
+  var link = usaAmbas ? estado.linkAmbas : estado.linkVisitante;
+  var nome = shareAmbas ? 'Zona Urbana e Zona Rural' : (!minha ? (p.rural ? 'Zona Rural' : 'Zona Urbana') : zonaTxt());
+  var cx = $('shareModoBox'); if (cx) cx.style.display = (p.urbana && p.rural) ? '' : 'none';
+  $('shareTitulo').textContent = '🔗 Compartilhar – ' + nome;
+  $('shareLink').value = link;
+  $('shareEmbed').value = link;
+  $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent('Calendário Escolar ' + nome + ' ' + estado.ano + ' (somente visualização): ' + link);
+  $('shareQrUrl').value = link || ENDERECO_QR_PADRAO;
+  desenharQrCompartilhar();
+  $('shareModoZona').textContent = 'Só a ' + zonaTxt();
+}
+/* QR Code do Compartilhar: o endereço é editável e o QR pode ser baixado em PNG com uma descrição abaixo */
+var ENDERECO_QR_PADRAO = 'https://ferramentadegestaoeducacional.github.io/calendarioescolar/';
+function enderecoQrValido(u) { return /^https?:\/\/\S+$/i.test(u || ''); }
+function desenharQrCompartilhar() {
+  var u = ($('shareQrUrl').value || '').trim();
+  var q = enderecoQrValido(u) ? gerarQr(u) : '';
+  $('shareQr').innerHTML = q ? '<img src="' + q + '" alt="QR Code">' : '<div class="muted" style="text-align:center">Informe um endereço completo, começando com https://</div>';
+}
+function baixarQrCompartilhar() {
+  var u = ($('shareQrUrl').value || '').trim();
+  if (!enderecoQrValido(u)) { toast('Informe um endereço completo, começando com https://', 'erro'); return; }
+  if (!window.QRCode) { toast('A biblioteca do QR Code não carregou. Recarregue a página.', 'erro'); return; }
+  var desc = ($('shareQrDesc').value || '').trim() || 'Acessar Calendário Escolar';
+  var tam = 800, m = 60, faixa = 170, W = tam + 2 * m, H = tam + m + faixa, d = document.createElement('div'), qc;
+  try { new QRCode(d, { text: u, width: tam, height: tam, correctLevel: QRCode.CorrectLevel.M }); qc = d.querySelector('canvas'); } catch (e) { qc = null; }
+  if (!qc) { toast('Não foi possível gerar o QR Code.', 'erro'); return; }
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  x.imageSmoothingEnabled = false;
+  x.drawImage(qc, m, m, tam, tam);
+  var fs = 60;
+  x.fillStyle = '#0f172a'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  do { x.font = '700 ' + fs + 'px system-ui, -apple-system, "Segoe UI", Arial, sans-serif'; fs -= 2; } while (x.measureText(desc).width > W - 2 * m && fs > 22);
+  x.fillText(desc, W / 2, tam + m + faixa / 2 - 6);
+  c.toBlob(function (b) {
+    if (!b) { toast('Não foi possível gerar a imagem.', 'erro'); return; }
+    baixarBlob('qrcode-calendario-escolar.png', b);
+    toast('QR Code baixado ✓');
+  }, 'image/png');
+}
+document.addEventListener('change', function (e) { if (e.target.name === 'shareModo') { shareAmbas = e.target.value === 'ambas'; shareAtualizar(); } });
+function abrirShare() {
+  var link = estado.linkVisitante;
+  shareAmbas = qrAbreDuas(); document.querySelectorAll('[name=shareModo]').forEach(function (r) { r.checked = r.value === (shareAmbas ? 'ambas' : 'zona'); });
+  if (!link) { toast('Publique o web app (Implantar > Nova implantação > App da Web) para gerar o link de compartilhamento.', 'erro'); return; }
+  $('shareUrlPublica').value = estado.urlPublica || '';
+  $('shareQrDesc').value = 'Acessar Calendário Escolar';
+  shareAtualizar();
+  $('modalShare').classList.add('aberto');
+}
+function copiarCampo(id) {
+  var el = $(id); el.select();
+  try { document.execCommand('copy'); toast('Copiado!'); } catch (x) { toast('Copie manualmente.', 'erro'); }
+}
+
+/* Eventos Globais */
+document.addEventListener('click', function (e) {
+  if (e.target.classList && e.target.classList.contains('modal')) { e.target.classList.remove('aberto'); return; }
+  var mb = e.target.closest('.mnBtn');
+  document.querySelectorAll('.mn.aberto').forEach(function (m) { if (!mb || m !== mb.parentNode) m.classList.remove('aberto'); });
+  if (mb) { mb.parentNode.classList.toggle('aberto'); return; }
+  var fe = e.target.closest('[data-fechar]'); if (fe) { fe.closest('.modal').classList.remove('aberto'); return; }
+  var zn = e.target.closest('[data-zona]'); if (zn) {
+    ZONA = zn.dataset.zona;
+    document.querySelectorAll('#zonas button').forEach(function (b) { b.classList.toggle('ativa', b.dataset.zona === ZONA); });
+    carregar(null, true); return;
+  }
+  var mv = e.target.closest('[data-mnav]'); if (mv) { abrirMes(mesAtual + Number(mv.dataset.mnav)); return; }
+  var hm = e.target.closest('[data-mes]'); if (hm) { abrirMes(+hm.dataset.mes); return; }
+  var nm = e.target.closest('[data-mnavm]'); if (nm) {
+    vistaMobile = 'mes'; mostrarMesMobile(mesMobile + Number(nm.dataset.mnavm)); return;
+  }
+  var nvv = e.target.closest('[data-vista]'); if (nvv) {
+    vistaMobile = vistaMobile === 'mes' ? 'ano' : 'mes'; mostrarMesMobile(mesMobile); return;
+  }
+  var ir = e.target.closest('[data-ir]'); if (ir) {
+    var alvo = $(ir.dataset.ir);
+    if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  var nv = e.target.closest('[data-novo]'); if (nv) {
+    itemAtual = { k: nv.dataset.novo, id: null };
+    $('miTitulo').textContent = 'Adicionar Registro'; $('miData').value = ''; $('miDesc').value = ''; $('miTipo').value = 'feriado';
+    $('miTipoBox').style.display = nv.dataset.novo === 'feriado' ? '' : 'none';
+    $('miEmoji').value = ''; $('miEmojiBox').style.display = nv.dataset.novo === 'evento' ? '' : 'none';
+    $('modalItem').classList.add('aberto'); return;
+  }
+  var ed = e.target.closest('[data-edit]'); if (ed) {
+    var k = ed.dataset.edit, id = ed.dataset.id;
+    var reg = (estado.listas[k] || []).filter(function (i) { return String(i.id) === String(id); })[0] || {};
+    itemAtual = { k: k, id: Number(id) };
+    $('miTitulo').textContent = 'Editar Registro'; $('miData').value = reg.date || ''; $('miDesc').value = reg.desc || '';
+    $('miTipo').value = reg.tipo || reg.type || 'feriado';
+    $('miTipoBox').style.display = k === 'feriado' ? '' : 'none';
+    $('miEmoji').value = reg.icon || ''; $('miEmojiBox').style.display = k === 'evento' ? '' : 'none';
+    $('modalItem').classList.add('aberto'); return;
+  }
+  var dl = e.target.closest('[data-del]'); if (dl) {
+    if (!confirm('Excluir este registro?')) return;
+    rpc('excluirItem', [dl.dataset.del, Number(dl.dataset.id)], function () { carregar(estado.ano, true); }); return;
+  }
+  var be = e.target.closest('[data-bedit]'); if (be) {
+    var bm = estado.bim[Number(be.dataset.bedit)]; if (!bm) return;
+    bimEdit = { ini: bm.inicioYMD, fim: bm.fimYMD };
+    $('bimTitulo').textContent = 'Editar ' + bm.bimestre + 'º Bimestre'; $('bimIni').value = bm.inicioYMD; $('bimFim').value = bm.fimYMD;
+    $('modalBimestre').classList.add('aberto'); return;
+  }
+  var bd = e.target.closest('[data-bdel]'); if (bd) {
+    if (!confirm('Excluir este bimestre?')) return;
+    rpc('excluirBimestre', [bd.dataset.bdel], function () { carregar(estado.ano, true); }); return;
+  }
+  var ac = e.target.closest('[data-acao]'); if (!ac) return;
+  switch (ac.dataset.acao) {
+    case 'admin': if (estado.urlApp) window.open(estado.urlApp + '?page=admin', '_blank'); else rpc('abrirPainelAdmin'); break;
+    case 'import':
+      if (!confirm('Importar os feriados nacionais de ' + estado.ano + ' para o calendário?')) break;
+      rpc('marcarFeriadosNacionais', [estado.ano], function (r) { toast(((r && r.count) || 0) + ' feriados importados e marcados no calendário!'); carregar(estado.ano, true); }); break;
+    case 'auditoria': rpc('auditoriaCalendario', [estado.ano], function (a) {
+      var p = (a && a.problemas) || {}, t = (a && a.totais) || {};
+      var falta = (p.sabadosNaoContados || []).filter(function (x) { return x.motivo === 'sem_marcacao'; }).length;
+      $('auditoriaCorpo').innerHTML = '<p><b>Total:</b> ' + (t.dias || 0) + ' dias letivos (' + (t.sabados || 0) + ' sábados).</p>' +
+        '<p><b>Conflitos (letivo e não letivo no mesmo dia):</b> ' + (p.conflitos || []).length + '</p>' +
+        '<p><b>Dias letivos fora de bimestre:</b> ' + (p.letivosForaBimestre || []).length + (p.temBimestres ? '' : ' (nenhum bimestre cadastrado)') + '</p>' +
+        '<p><b>Domingos contados como letivos:</b> ' + (p.domingosLetivos || []).length + '</p>' +
+        '<p><b>Sábados letivos que não contam:</b> ' + (p.sabadosNaoContados || []).length + '</p>' +
+        ((p.tiposDesconhecidos || []).length ? '<p><b>Tipos sem regra de contagem:</b> ' + esc(p.tiposDesconhecidos.join(', ')) + '</p>' : '') +
+        (falta && MESTRE ? '<button type="button" class="btn btn-ok" data-acao="pintarSab">Pintar ' + falta + ' sábado(s) letivo(s) que faltam</button>' : '');
+      $('modalAuditoria').classList.add('aberto');
+    }); break;
+    case 'copiarZona':
+      if (!confirm('Copiar as marcações da outra zona para a zona atual?')) break;
+      rpc('copiarDeOutraZona', [], function (r) { toast(((r && r.copiados) || 0) + ' registros copiados.'); carregar(null, true); }); break;
+    case 'share': abrirShare(); break;
+    case 'export': rpc('exportCalendarCsv', [], function (csv) { baixar('calendario_' + estado.ano + '.csv', '\ufeff' + csv, 'text/csv'); }); break;
+    case 'ics': baixar('calendario_' + estado.ano + '_' + ZONA + '.ics', gerarIcs(), 'text/calendar'); break;
+    case 'pdf':
+      if (!confirm('Gerar o PDF do calendário (com QR Code) e publicar? Os PDFs anteriores continuam guardados no Drive.')) break;
+      publicarPdfQr(); break;
+    case 'pdfBaixar': rpc('getPdfBase64', [estado.ano], function (b64) {
+      if (!b64) { toast('Nenhum PDF publicado ainda.', 'erro'); return; }
+      baixarBlob('calendario_' + estado.ano + '.pdf', b64ParaBlob(b64, 'application/pdf'));
+    }); break;
+    case 'prefLeg': rpc('salvarPrefs', [{ legendaMes: !estado.prefs.legendaMes, marcador: estado.prefs.marcador || 'emoji', zUrb: estado.prefs.zUrb !== false, zRur: estado.prefs.zRur !== false }], function (r) {
+      estado.prefs = r || estado.prefs; atualizarLegendasMes(); rotuloPrefs(); toast(estado.prefs.legendaMes ? 'Legenda embaixo dos meses ligada.' : 'Legenda embaixo dos meses desligada.');
+    }); break;
+    case 'prefMarc': rpc('salvarPrefs', [{ legendaMes: !!estado.prefs.legendaMes, marcador: estado.prefs.marcador === 'cor' ? 'emoji' : 'cor', zUrb: estado.prefs.zUrb !== false, zRur: estado.prefs.zRur !== false }], function (r) {
+      estado.prefs = r || estado.prefs; Object.keys(estado.dados).forEach(atualizarCelula); rotuloPrefs();
+    }); break;
+    case 'prefZonas':
+      $('zonUrb').checked = estado.prefs.zUrb !== false; $('zonRur').checked = estado.prefs.zRur !== false;
+      $('modalZonas').classList.add('aberto'); break;
+    case 'zonasSalvar':
+      if (!$('zonUrb').checked && !$('zonRur').checked) { toast('Deixe pelo menos uma zona visível.', 'erro'); break; }
+      rpc('salvarPrefs', [{ legendaMes: !!estado.prefs.legendaMes, marcador: estado.prefs.marcador || 'emoji', zUrb: $('zonUrb').checked, zRur: $('zonRur').checked }], function (r) {
+      estado.prefs = r || estado.prefs; rotuloPrefs(); $('modalZonas').classList.remove('aberto');
+      toast('Atualizado: ' + (r && r.zUrb !== false && r.zRur !== false ? 'os visitantes acessam as duas zonas.' : r && r.zUrb !== false ? 'os visitantes acessam só a Zona Urbana.' : 'os visitantes acessam só a Zona Rural.') + ' Republique o PDF para atualizar o QR dele.');
+    }); break;
+    case 'print': abrirPrevia(); break;
+    case 'manut': abrirManut(); break;
+    case 'bimNovo': bimEdit = null; $('bimTitulo').textContent = 'Novo Bimestre'; $('bimIni').value = ''; $('bimFim').value = ''; $('modalBimestre').classList.add('aberto'); break;
+    case 'intervalo':
+      modoIntervalo = !modoIntervalo; intervaloIni = null;
+      document.querySelectorAll('.iniIntervalo').forEach(function (x) { x.classList.remove('iniIntervalo'); });
+      ac.textContent = '↔ Período (2 cliques): ' + (modoIntervalo ? 'ON' : 'OFF'); break;
+    case 'undo': desfazer(); break;
+    case 'logout': rpc('sairMaster', [estado.token]); sairLocal(); break;
+    case 'pintarSab': rpc('pintarSabadosLetivos', [estado.ano], function (r) {
+      toast(((r && r.pintados) || 0) + ' sábado(s) pintado(s).');
+      $('modalAuditoria').classList.remove('aberto'); carregar(estado.ano, true);
+    }); break;
+  }
+});
+
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal.aberto').forEach(function (m) { m.classList.remove('aberto'); });
+    return;
+  }
+  var tag = (e.target && e.target.tagName) || '';
+  if (MESTRE && (e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'z' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+    e.preventDefault(); desfazer();
+  }
+});
+
+$('miSalvar').addEventListener('click', function () {
+  var d = $('miData').value.trim(), desc = $('miDesc').value.trim();
+  if (!d) { toast('Informe a data.', 'erro'); return; }
+  if (itemAtual && itemAtual.marca) { salvarMarcacaoEvento(d, desc, $('miEmoji').value.trim()); return; }
+  var fim = function () { $('modalItem').classList.remove('aberto'); carregar(estado.ano, true); };
+  var emoji = $('miEmoji').value.trim();
+  if (itemAtual.id != null) rpc('editarItem', [itemAtual.k, itemAtual.id, d, desc, $('miTipo').value, emoji], fim);
+  else rpc('inserirItem', [itemAtual.k, d, desc, $('miTipo').value, emoji], fim);
+});
+$('bimSalvar').addEventListener('click', function () {
+  if (!$('bimIni').value || !$('bimFim').value) { toast('Informe início e término.', 'erro'); return; }
+  if (bimEdit) {
+    rpc('editarBimestre', [bimEdit.ini, bimEdit.fim, $('bimIni').value, $('bimFim').value], function () {
+      bimEdit = null; $('modalBimestre').classList.remove('aberto'); carregar(estado.ano, true);
+    });
+    return;
+  }
+  rpc('calcularESalvarBimestre', [$('bimIni').value, $('bimFim').value], function (r) {
+    if (r && r.error) { toast(r.error, 'erro'); return; }
+    $('modalBimestre').classList.remove('aberto'); carregar(estado.ano, true);
+  });
+});
+$('shareCopiar').addEventListener('click', function () {
+  $('shareLink').select();
+  try { document.execCommand('copy'); toast('Link copiado!'); } catch (x) { toast('Copie o link manualmente.', 'erro'); }
+});
+
+$('shareEnviar').addEventListener('click', function () {
+  var v = $('shareEmails').value.trim();
+  if (!v) { toast('Informe ao menos um e-mail.', 'erro'); return; }
+  rpc('compartilharPorEmail', [v, shareAmbas || !(ZONA === 'rural' ? publicados().rural : publicados().urbana)], function (n) { toast(n + ' e-mail(s) enviado(s) ✓'); $('shareEmails').value = ''; });
+});
+
+$('shareCopiarEmbed').addEventListener('click', function () { copiarCampo('shareEmbed'); });
+$('shareSalvarUrl').addEventListener('click', function () {
+  var v = $('shareUrlPublica').value.trim();
+  rpc('salvarUrlPublica', [v], function (r) {
+    estado.urlPublica = v; estado.linkVisitante = (r && r.linkVisitante) || estado.linkVisitante;
+    abrirShare(); toast(v ? 'Endereço público salvo. Ele passa a ser o link de compartilhamento e do QR Code.' : 'Endereço público removido.');
+  });
+});
+
+$('shareQrUrl').addEventListener('input', desenharQrCompartilhar);
+$('shareQrBaixar').addEventListener('click', baixarQrCompartilhar);
+
+/* Autenticação Master */
+function abrirLogin() { $('loginMsg').textContent = ''; $('modalLogin').classList.add('aberto'); setTimeout(function () { $('loginUsuario').focus(); }, 50); }
+$('tituloClick').addEventListener('click', function () { if (MODO !== 'visitante' && !MESTRE) abrirLogin(); });
+$('loginSenha').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginBtn').click(); });
+$('loginBtn').addEventListener('click', function () {
+  $('loginMsg').textContent = '';
+  rpc('loginMaster', [$('loginUsuario').value.trim(), $('loginSenha').value], function (r) {
+    estado.token = r.token; MESTRE = true;
+    try { sessionStorage.setItem('cal_master_token', r.token); } catch (x) {}
+    $('loginSenha').value = '';
+    document.body.classList.remove('ro'); $('modalLogin').classList.remove('aberto'); carregarManut();
+  }, function (e) { $('loginMsg').textContent = (e && e.message) || 'Senha incorreta.'; });
+});
+
+/* Inicialização */
+try {
+  var tk = sessionStorage.getItem('cal_master_token');
+  if (tk && MODO !== 'visitante') { estado.token = tk; MESTRE = true; document.body.classList.remove('ro'); }
+} catch (e) {}
+if (GAS) { carregar(null); carregarManut(); if (MODO !== 'visitante' && !MESTRE) abrirLogin(); }   // link do Master: abre direto na tela de senha (o link ?page=visualizar não pede login)
+else { renderCalendario(); renderListas(); renderBimestres(); renderEsteMes(); splashPronto(); }
+
+</script>
+</body>
+</html>

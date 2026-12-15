@@ -1,0 +1,88 @@
+<style>
+/* Garante alinhamento consistente em todo o layout */
+/* calendario.css.HTML*/
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #f4f4f4;
+}
+
+#topo {
+  background: #fff;
+  padding: 15px;
+  border-bottom: 1px solid #ddd;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Layout geral: 3 meses por linha */
+#calendario {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+/* Caixa do mês */
+.mes-box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+/* Cabeçalho e grade de dias – IMPORTANTÍSSIMO: ambos idênticos */
+.weekHeader,
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr); /* sempre 7 colunas */
+  width: 100%;
+  text-align: center;
+}
+
+/* Cabeçalho dos dias da semana */
+.weekHeader div {
+  font-weight: bold;
+  padding: 6px 4px;
+  min-height: 38px;         /* altura fixa para alinhar com as células */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid #ddd;
+  background: #fafafa;
+}
+
+/* Células de dias normais */
+.dia, .adjacent {
+  border: 1px solid #ddd;
+  min-height: 38px;          /* MESMA ALTURA DO HEADER */
+  padding: 6px 4px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  position: relative;
+}
+
+/* placeholders que preenchem o alinhamento */
+.adjacent {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Fim de semana */
+.weekend {
+  background: #f7f7f7;
+}
+
+.dia:hover {
+  filter: brightness(92%);
+}
+
+
+</style>
