@@ -1,76 +1,72 @@
-# 📅 Calendário Escolar Digital
+# 📅 Calendário Escolar — página do aplicativo (GitHub Pages)
 
-Sistema em **Google Apps Script** (planilha + web app) para montar e publicar o calendário escolar, com dois calendários independentes: **Zona Urbana** e **Zona Rural**.
+Página mínima que abre o **Calendário Escolar Digital** (Google Apps Script) em tela cheia e permite
+**adicionar o ícone à tela inicial** do celular. O login, as telas e os dados continuam exatamente
+como hoje: tudo roda no seu app `/exec`; esta página só o "embrulha".
 
-![Ícone](icone-180.png)
-
-## Principais recursos
-
-- Calendário anual com 12 meses, pintura de dias por arrastar, período (2 cliques) e desfazer (Ctrl+Z)
-- Contagem automática de dias letivos e sábados letivos, com a meta da LDB (200 dias / 800h)
-- Legendas com regras configuráveis (letivo, não letivo, neutro) e painel administrativo de cores, emojis e logos
-- Bimestres, feriados nacionais, eventos escolares, datas comemorativas e sábados letivos
-- Acesso **Master** (vários usuários, senha criptografada, sessão com expiração por inatividade) e **visitante** somente leitura
-- Impressão em A4/A3, PDF publicado no Drive com QR Code, agenda `.ics` e exportação CSV
-- Compartilhamento por link, e-mail, WhatsApp ou incorporação no Google Sites
-- Modo manutenção, histórico de alterações e backup semanal da planilha
-
-## Estrutura do repositório
+## Arquivos
 
 ```
-├── Code.gs                   # servidor (Apps Script)
-├── index.html                # calendário
-├── admin.html                # painel administrativo
-├── calendario.css.html       # estilos auxiliares
-├── appsscript.json           # manifesto do projeto
-├── icone.png                 # ícone 512x512
-├── icone-180.png             # ícone 180x180
-├── .clasp.json.example
-├── .gitignore
-└── README.md
+├── index.html        # página (edite só URL_EXEC e, se quiser, PARAMETROS_PADRAO)
+├── manifest.json     # nome, cores e ícones do app
+├── sw.js             # service worker mínimo (habilita "Instalar app" no Android)
+└── icons/
+    ├── icon-192.png, icon-512.png     # ícones do app
+    ├── icon-maskable-512.png          # ícone adaptável do Android
+    ├── apple-touch-icon.png           # ícone do iPhone/iPad (180x180)
+    ├── favicon.ico, favicon-32.png, favicon-48.png, icone.svg   # ícone da aba do navegador
 ```
 
-## Instalação manual (sem ferramentas)
+## 1. Configurar o endereço do app
 
-1. Crie uma **Planilha Google** e abra **Extensões > Apps Script**.
-2. Cole o conteúdo de `Code.gs` no arquivo de código.
-3. Crie dois arquivos HTML com os nomes exatos `index` e `admin` e cole o conteúdo de `index.html` e `admin.html`.
-4. (Opcional) Crie `calendario.css` (HTML) com o conteúdo de `calendario.css.html`.
-5. Recarregue a planilha: aparece o menu **Calendário Escolar**.
-6. Use **Definir senha do Master** para criar o primeiro usuário.
-7. **Implantar > Nova implantação > App da Web**: *Executar como* **Eu** e *Quem pode acessar* **Qualquer pessoa**.
-8. No menu da planilha, rode **Verificar se o link é livre (sem login)**.
+1. No Apps Script: **Implantar > Gerenciar implantações** e copie a **URL do app da Web** (termina em `/exec`).
+2. Abra o `index.html`, localize `var URL_EXEC = '...'` e cole a URL entre as aspas.
+3. (Opcional) Ajuste `PARAMETROS_PADRAO` (o que abre ao tocar no ícone):
 
-## Instalação com clasp
-
-```bash
-npm install -g @google/clasp
-clasp login
-cp .clasp.json.example .clasp.json   # edite o scriptId
-clasp push
-```
-
-## Links do web app
-
-| Link | Uso |
+| Valor | Abre |
 |---|---|
-| `URL_DO_APP` | Master (pede senha) |
-| `URL_DO_APP?page=visualizar` | Visitante, Zona Urbana |
-| `URL_DO_APP?page=visualizar&zona=rural` | Visitante, Zona Rural |
-| `URL_DO_APP?page=visualizar&zona=ambas` | Visitante escolhe a zona |
-| `URL_DO_APP?page=admin` | Painel administrativo |
+| `'?page=visualizar&zona=ambas'` | visitante, as duas zonas **(padrão)** |
+| `'?page=visualizar'` | visitante, só Zona Urbana |
+| `'?page=visualizar&zona=rural'` | visitante, só Zona Rural |
+| `''` | tela de login do Master |
 
-## Ícone da aba (favicon)
+## 2. Publicar no GitHub Pages
 
-O `setFaviconUrl()` precisa de um **link direto** para a imagem. Hospede o `icone.png` (por exemplo, no Postimages ou pelo link *raw* deste repositório) e acrescente uma linha ao final do `doGet` em `Code.gs`:
+1. Crie um repositório **público** no GitHub (por exemplo `calendario-escolar-app`).
+2. Envie estes arquivos para a **raiz** do repositório (**Add file > Upload files**, mantendo a pasta `icons`).
+3. Vá em **Settings > Pages**. Em *Build and deployment*, escolha **Deploy from a branch**, branch **main**, pasta **/ (root)**, e salve.
+4. Aguarde 1 a 2 minutos. O endereço será:
+   `https://SEU_USUARIO.github.io/calendario-escolar-app/`
 
-```javascript
-.setFaviconUrl('LINK_DIRETO_DO_ICONE.png')
-```
+## 3. Endereços para divulgar
 
-Depois faça uma **nova versão da implantação** para o ícone aparecer.
+| Endereço | Uso |
+|---|---|
+| `https://SEU_USUARIO.github.io/REPO/` | visitantes (PARAMETROS_PADRAO) |
+| `https://SEU_USUARIO.github.io/REPO/?master` | Master (tela de login) |
+| `https://SEU_USUARIO.github.io/REPO/?page=admin` | Painel Administrativo |
+| `https://SEU_USUARIO.github.io/REPO/?page=visualizar&zona=rural` | visitante, Zona Rural |
 
-## Segurança
+> Dica: o QR Code impresso e o link de compartilhamento do sistema continuam apontando para o `/exec`.
+> Se quiser que eles usem este endereço, cole-o em **Compartilhar Calendário > Endereço público**.
 
-- As senhas dos usuários Master ficam criptografadas (SHA-256 com salt) nas propriedades do script e **nunca** no repositório.
-- Não publique o `.clasp.json` com o ID do seu projeto.
+## 4. Adicionar à tela inicial
+
+- **Android (Chrome):** abra o endereço > menu ⋮ > **Instalar app** (ou *Adicionar à tela inicial*).
+- **iPhone/iPad (Safari):** abra o endereço > botão Compartilhar > **Adicionar à Tela de Início**.
+
+## Checklist de teste (com o login real)
+
+- [ ] A página abre e mostra o ícone/"Carregando…" e depois o calendário
+- [ ] O link `?master` abre a tela de login e o **login funciona**
+- [ ] Pintar dias, salvar e **Desfazer** funcionam dentro do app instalado
+- [ ] O **Painel Admin** abre (`?page=admin`) e salva cores/logos
+- [ ] **Imprimir** e **Baixar PDF** funcionam (podem abrir em nova aba)
+- [ ] O ícone aparece na tela inicial do Android e do iPhone
+
+## Observações
+
+- Requer a implantação do Apps Script com **Executar como: Eu** e **Quem pode acessar: Qualquer pessoa**.
+- O Apps Script precisa permitir ser exibido dentro de outra página; o seu `Code.gs` já faz isso (`XFrameOptionsMode.ALLOWALL`).
+- Atualizou o `Code.gs`? Crie uma **nova versão** da implantação (a URL `/exec` não muda) e esta página já usa a nova.
+- Se o app não carregar dentro da página, o botão **Abrir direto no navegador** aparece após alguns segundos.
